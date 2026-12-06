@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CitationPreviewModal } from '@/features/chatbot/CitationPreviewModal';
@@ -29,10 +29,18 @@ const STARTER_QUESTIONS = [
 
 export function ChatPage() {
   const { conversationId } = useParams<{ conversationId?: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => searchParams.get('q') ?? '');
+
+  useEffect(() => {
+    const prefill = searchParams.get('q');
+    if (prefill) {
+      setInput(prefill);
+    }
+  }, [searchParams]);
   const [sending, setSending] = useState(false);
   const [stageText, setStageText] = useState('Understanding question...');
   const [sendError, setSendError] = useState<{ message: string; prompt: string } | null>(null);

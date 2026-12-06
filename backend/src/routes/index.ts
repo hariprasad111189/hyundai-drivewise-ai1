@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { authRouter } from './auth.routes.js';
 import { chatRouter } from './chat.routes.js';
+import { comparisonRouter } from './comparison.routes.js';
 import { conversationsRouter } from './conversations.routes.js';
 import { documentsRouter } from './documents.routes.js';
 import { healthRouter } from './health.routes.js';
 import { searchRouter } from './search.routes.js';
+import { vehiclesRouter } from './vehicles.routes.js';
 
 const apiRouter = Router();
 
@@ -14,5 +16,7 @@ apiRouter.use('/documents', documentsRouter);
 apiRouter.use('/search', searchRouter);
 apiRouter.use('/chat', chatRouter);
 apiRouter.use('/conversations', conversationsRouter);
+apiRouter.use('/vehicles', vehiclesRouter);
+apiRouter.use('/comparison', comparisonRouter);
 
 export { apiRouter };

@@ -14,8 +14,8 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', to: '/dashboard' },
   { label: 'AI Consultant', to: '/chat' },
-  { label: 'Vehicle Explorer', comingSoon: true },
-  { label: 'Compare', comingSoon: true },
+  { label: 'Vehicle Explorer', to: '/vehicles' },
+  { label: 'Compare', to: '/compare' },
   { label: 'Smart Car Finder', comingSoon: true },
   { label: 'Brochure Library', to: '/documents' },
   { label: 'Garage', comingSoon: true },

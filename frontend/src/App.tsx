@@ -3,12 +3,15 @@ import { AdminRoute } from '@/features/authentication/AdminRoute';
 import { ProtectedRoute } from '@/features/authentication/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
 import { ChatPage } from '@/pages/ChatPage';
+import { ComparePage } from '@/pages/ComparePage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
 import { LandingPage } from '@/pages/LandingPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SearchTestPage } from '@/pages/SearchTestPage';
 import { StatusPage } from '@/pages/StatusPage';
+import { VehicleDetailPage } from '@/pages/VehicleDetailPage';
+import { VehiclesPage } from '@/pages/VehiclesPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
@@ -31,6 +34,9 @@ export default function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/chat/:conversationId" element={<ChatPage />} />
+          <Route path="/vehicles" element={<VehiclesPage />} />
+          <Route path="/vehicles/:slug" element={<VehicleDetailPage />} />
+          <Route path="/compare" element={<ComparePage />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/documents/search-test" element={<SearchTestPage />} />
           <Route path="/profile" element={<ProfilePage />} />

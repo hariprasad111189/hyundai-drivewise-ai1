@@ -211,7 +211,7 @@ export class GeminiChatGenerator {
     return this.sdk;
   }
 
-  private async generateStructuredJson<T>(params: {
+  async generateStructuredJson<T>(params: {
     systemInstruction: string;
     contents: unknown;
     responseSchema: Schema;
