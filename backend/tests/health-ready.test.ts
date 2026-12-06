@@ -70,4 +70,28 @@ describe('GET /api/ready gemini check', () => {
       'error',
     );
   });
+
+  it('reports not_configured when GEMINI_API_KEY is absent', async () => {
+    const { env } = await import('../src/config/env.js');
+    const previous = env.GEMINI_API_KEY;
+    env.GEMINI_API_KEY = undefined;
+    try {
+      const { getReady } = await import('../src/controllers/health.controller.js');
+      const payloads: unknown[] = [];
+      const res = {
+        status: () => ({
+          json: (body: unknown) => payloads.push(body),
+        }),
+        json: (body: unknown) => payloads.push(body),
+      } as unknown as Response;
+
+      await getReady({} as Request, res);
+      expect((payloads[0] as { data: { checks: { gemini: string } } }).data.checks.gemini).toBe(
+        'not_configured',
+      );
+      expect(embedQueryMock).not.toHaveBeenCalled();
+    } finally {
+      env.GEMINI_API_KEY = previous;
+    }
+  });
 });

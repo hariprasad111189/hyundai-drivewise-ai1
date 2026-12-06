@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadEnv } from '../src/config/env.js';
+import { env, loadEnv } from '../src/config/env.js';
 
 describe('env validation', () => {
   it('fails fast when required PORT is missing', () => {
@@ -26,11 +26,21 @@ describe('env validation', () => {
       FRONTEND_URL: 'http://localhost:5173',
     });
 
+    expect(parsed.GEMINI_CHAT_MODEL).toBe('gemini-3.8-flash');
+    expect(parsed.GEMINI_EMBEDDING_MODEL).toBe('gemini-embedding-001');
     expect(parsed.EMBEDDING_DIMENSIONS).toBe(768);
     expect(parsed.CHUNK_SIZE).toBe(1200);
     expect(parsed.CHUNK_OVERLAP).toBe(150);
     expect(parsed.RETRIEVAL_TOP_K).toBe(5);
     expect(parsed.SIMILARITY_THRESHOLD).toBe(0.7);
+    expect(parsed.RAG_TOP_K).toBe(8);
+    expect(parsed.RAG_PER_MODEL_TOP_K).toBe(6);
+    expect(parsed.RAG_MIN_SIMILARITY).toBe(0.55);
+    expect(parsed.RAG_MAX_CONTEXT_CHARS).toBe(12000);
+    expect(parsed.CHAT_HISTORY_TURNS).toBe(6);
+    expect(parsed.AI_REQUESTS_PER_HOUR).toBe(40);
+    expect(parsed.AI_DAILY_LIMIT).toBe(200);
+    expect(parsed.GENERATION_TIMEOUT_MS).toBe(45000);
     expect(parsed.MAX_UPLOAD_MB).toBe(50);
   });
 
@@ -44,6 +54,9 @@ describe('env validation', () => {
     expect(parsed.SUPABASE_URL).toBeUndefined();
     expect(parsed.SUPABASE_ANON_KEY).toBeUndefined();
     expect(parsed.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+    expect(parsed.GEMINI_API_KEY).toBeUndefined();
+    expect(env.GEMINI_API_KEY).toBeUndefined();
+    expect(env.GEMINI_EMBEDDING_MODEL).toBe('gemini-embedding-001');
   });
 
   it('requires Supabase vars when NODE_ENV is development', () => {

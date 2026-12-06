@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminRoute } from '@/features/authentication/AdminRoute';
 import { ProtectedRoute } from '@/features/authentication/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
+import { ChatPage } from '@/pages/ChatPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
 import { LandingPage } from '@/pages/LandingPage';
@@ -28,6 +29,8 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/chat/:conversationId" element={<ChatPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/documents/search-test" element={<SearchTestPage />} />
           <Route path="/profile" element={<ProfilePage />} />
