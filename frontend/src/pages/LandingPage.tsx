@@ -14,12 +14,20 @@ export function LandingPage() {
 
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
         <p className="text-sm font-semibold tracking-[0.2em] text-sky-300 uppercase">DriveWise</p>
-        <Link
-          to="/status"
-          className="rounded-md border border-sky-400/40 px-4 py-2 text-sm text-sky-100 transition hover:border-sky-300 hover:bg-sky-500/10"
-        >
-          System status
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            to="/login"
+            className="rounded-md px-3 py-2 text-sm text-sky-100 transition hover:bg-sky-500/10"
+          >
+            Login
+          </Link>
+          <Link
+            to="/register"
+            className="rounded-md border border-sky-400/40 px-4 py-2 text-sm text-sky-100 transition hover:border-sky-300 hover:bg-sky-500/10"
+          >
+            Get Started
+          </Link>
+        </div>
       </header>
 
       <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 pb-16 pt-8">
@@ -34,17 +42,17 @@ export function LandingPage() {
         </p>
         <div className="mt-10 flex flex-wrap gap-4">
           <Link
-            to="/status"
+            to="/register"
             className="rounded-md bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
           >
-            Check API health
+            Get Started
           </Link>
-          <a
-            href="#disclaimer"
+          <Link
+            to="/login"
             className="rounded-md border border-slate-600 px-5 py-3 text-sm font-medium text-slate-200 transition hover:border-slate-400"
           >
-            About this project
-          </a>
+            Login
+          </Link>
         </div>
       </main>
 

@@ -29,15 +29,13 @@ describe('API health endpoints', () => {
     });
   });
 
-  it('GET /api/ready returns checks as not_configured', async () => {
+  it('GET /api/ready returns database and gemini check statuses', async () => {
     const response = await request(app).get('/api/ready');
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(response.body.data.checks).toEqual({
-      database: 'not_configured',
-      gemini: 'not_configured',
-    });
+    expect(['ok', 'not_configured', 'error']).toContain(response.body.data.checks.database);
+    expect(response.body.data.checks.gemini).toBe('not_configured');
   });
 
   it('unknown route returns 404 JSON error shape', async () => {

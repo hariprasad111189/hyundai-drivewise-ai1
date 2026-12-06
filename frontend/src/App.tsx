@@ -1,12 +1,45 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { AdminRoute } from '@/features/authentication/AdminRoute';
+import { ProtectedRoute } from '@/features/authentication/ProtectedRoute';
+import { AppShell } from '@/components/layout/AppShell';
+import { DashboardPage } from '@/pages/DashboardPage';
 import { LandingPage } from '@/pages/LandingPage';
+import { ProfilePage } from '@/pages/ProfilePage';
 import { StatusPage } from '@/pages/StatusPage';
+import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
+import { LoginPage } from '@/pages/auth/LoginPage';
+import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
+import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage';
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/status" element={<StatusPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppShell />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route element={<AdminRoute />}>
+            <Route
+              path="/admin"
+              element={
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">
+                  Admin area placeholder — coming soon.
+                </div>
+              }
+            />
+          </Route>
+        </Route>
+      </Route>
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

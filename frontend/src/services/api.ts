@@ -1,3 +1,5 @@
+import { supabase } from './supabase';
+
 const DEFAULT_BASE_URL = 'http://localhost:4000';
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -32,6 +34,19 @@ function getBaseUrl(): string {
   return import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || DEFAULT_BASE_URL;
 }
 
+async function getAccessToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+async function handleUnauthorized(): Promise<void> {
+  await supabase.auth.signOut();
+  const path = window.location.pathname;
+  if (!path.startsWith('/login') && !path.startsWith('/register')) {
+    window.location.assign('/login');
+  }
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
@@ -41,13 +56,20 @@ export async function apiFetch<T>(
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    const token = await getAccessToken();
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(options.headers as Record<string, string> | undefined),
+    };
+
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
     const response = await fetch(`${getBaseUrl()}${path}`, {
       ...options,
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
+      headers,
       signal: controller.signal,
     });
 
@@ -56,6 +78,14 @@ export async function apiFetch<T>(
       body = (await response.json()) as ApiEnvelope<T>;
     } catch {
       throw new ApiError(response.status, 'INVALID_JSON', 'Server returned a non-JSON response');
+    }
+
+    if (response.status === 401) {
+      await handleUnauthorized();
+      const code = body && !body.success ? body.error.code : 'UNAUTHORIZED';
+      const message =
+        body && !body.success ? body.error.message : 'Authentication required';
+      throw new ApiError(401, code, message);
     }
 
     if (!response.ok || !body.success) {
