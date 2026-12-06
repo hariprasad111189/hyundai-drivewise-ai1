@@ -7,12 +7,16 @@ import {
   getDocumentDownloadHandler,
   getDocumentHandler,
   getDocumentHistoryHandler,
+  getDocumentPageHandler,
   getDocumentPreviewHandler,
   getDocumentStatsHandler,
   getDocumentStatusHandler,
+  listDocumentChunksHandler,
+  listDocumentPagesHandler,
   listDocumentsHandler,
   patchDocumentHandler,
   reprocessDocumentHandler,
+  retryEmbeddingsHandler,
   uploadDocumentHandler,
 } from '../controllers/documents.controller.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -78,8 +82,12 @@ documentsRouter.get('/:id/status', getDocumentStatusHandler);
 documentsRouter.get('/:id/preview', getDocumentPreviewHandler);
 documentsRouter.get('/:id/download', getDocumentDownloadHandler);
 documentsRouter.get('/:id/history', getDocumentHistoryHandler);
+documentsRouter.get('/:id/pages', listDocumentPagesHandler);
+documentsRouter.get('/:id/pages/:pageNumber', getDocumentPageHandler);
+documentsRouter.get('/:id/chunks', listDocumentChunksHandler);
 documentsRouter.patch('/:id', patchDocumentHandler);
 documentsRouter.post('/:id/reprocess', reprocessDocumentHandler);
+documentsRouter.post('/:id/retry-embeddings', retryEmbeddingsHandler);
 documentsRouter.delete('/:id', deleteDocumentHandler);
 
 export { documentsRouter };

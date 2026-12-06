@@ -3,6 +3,7 @@ export const DOCUMENT_STATUSES = [
   'pending',
   'processing',
   'extracting',
+  'chunked',
   'generating_embeddings',
   'indexing',
   'completed',
@@ -98,6 +99,8 @@ export interface DocumentDto {
   created_at: string;
   updated_at: string;
   latest_job?: ProcessingJobRow | null;
+  embedded_chunks?: number;
+  embedding_model?: string | null;
 }
 
 export interface DocumentListResult {
@@ -118,5 +121,7 @@ export interface DocumentStatusDto {
   progress: number;
   page_count: number | null;
   chunk_count: number | null;
+  embedded_chunks: number;
+  embedding_model: string | null;
   error_message: string | null;
 }

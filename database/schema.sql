@@ -1288,3 +1288,205 @@ ON CONFLICT (slug) DO NOTHING;
 -- >>> END database/migrations/006_seed.sql <<<
 
 
+
+-- >>> BEGIN database/migrations/007_processing.sql <<<
+-- 007_processing.sql
+-- PDF processing support: chunked status, nullable embedding index, job claim/requeue RPCs.
+-- Job queue uses existing statuses: queued (pending slot) -> running (in progress).
+
+-- ---------------------------------------------------------------------------
+-- documents.status: allow 'chunked' (extracted + chunked, awaiting embeddings)
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.documents
+  DROP CONSTRAINT IF EXISTS documents_status_check;
+
+ALTER TABLE public.documents
+  ADD CONSTRAINT documents_status_check
+  CHECK (status IN (
+    'uploaded',
+    'pending',
+    'processing',
+    'extracting',
+    'chunked',
+    'generating_embeddings',
+    'indexing',
+    'completed',
+    'failed'
+  ));
+
+-- ---------------------------------------------------------------------------
+-- document_chunks.embedding is already nullable; ensure partial index for pending embeddings
+-- ---------------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS document_chunks_embedding_null_idx
+  ON public.document_chunks (id)
+  WHERE embedding IS NULL;
+
+-- ---------------------------------------------------------------------------
+-- claim_next_processing_job: SKIP LOCKED claim for the worker (service_role only)
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.claim_next_processing_job()
+RETURNS SETOF public.document_processing_jobs
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  RETURN QUERY
+  UPDATE public.document_processing_jobs AS j
+  SET
+    status = 'running',
+    started_at = timezone('utc', now()),
+    attempt = j.attempt + 1,
+    error_message = NULL
+  WHERE j.id = (
+    SELECT q.id
+    FROM public.document_processing_jobs AS q
+    WHERE q.status = 'queued'
+    ORDER BY q.created_at ASC
+    FOR UPDATE SKIP LOCKED
+    LIMIT 1
+  )
+  RETURNING j.*;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.claim_next_processing_job() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.claim_next_processing_job() FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_next_processing_job() TO service_role;
+
+-- ---------------------------------------------------------------------------
+-- requeue_stale_processing_jobs: jobs stuck in running longer than stale_minutes
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.requeue_stale_processing_jobs(
+  stale_minutes integer DEFAULT 10
+)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  updated_count integer;
+BEGIN
+  UPDATE public.document_processing_jobs
+  SET
+    status = 'queued',
+    started_at = NULL,
+    error_message = coalesce(error_message, 'Requeued: stale processing job')
+  WHERE status = 'running'
+    AND started_at IS NOT NULL
+    AND started_at < timezone('utc', now()) - make_interval(mins => GREATEST(stale_minutes, 1));
+
+  GET DIAGNOSTICS updated_count = ROW_COUNT;
+  RETURN updated_count;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.requeue_stale_processing_jobs(integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.requeue_stale_processing_jobs(integer) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.requeue_stale_processing_jobs(integer) TO service_role;
+
+-- >>> END database/migrations/007_processing.sql <<<
+
+-- >>> BEGIN database/migrations/008_embeddings.sql <<<
+-- 008_embeddings.sql
+-- Embedding generation support: content_hash deduplication, batched pgvector RPC,
+-- dimension verification helper, and non-blocking verification/analyze helper.
+
+ALTER TABLE public.document_chunks
+  ADD COLUMN IF NOT EXISTS content_hash text;
+
+CREATE INDEX IF NOT EXISTS document_chunks_content_hash_idx
+  ON public.document_chunks (owner_id, content_hash, embedding_model)
+  WHERE embedding IS NOT NULL AND content_hash IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION public.set_chunk_embeddings(
+  chunk_ids uuid[],
+  embeddings text[],
+  model text
+)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  updated_count integer;
+BEGIN
+  IF coalesce(array_length(chunk_ids, 1), 0) <> coalesce(array_length(embeddings, 1), 0) THEN
+    RAISE EXCEPTION 'chunk_ids and embeddings arrays must have equal length';
+  END IF;
+
+  IF coalesce(array_length(chunk_ids, 1), 0) = 0 THEN
+    RETURN 0;
+  END IF;
+
+  UPDATE public.document_chunks AS dc
+  SET
+    embedding = v.emb::vector(768),
+    embedding_model = model,
+    content_hash = coalesce(dc.content_hash, encode(sha256(convert_to(dc.content, 'UTF8')), 'hex'))
+  FROM unnest(chunk_ids, embeddings) AS v(id, emb)
+  WHERE dc.id = v.id;
+
+  GET DIAGNOSTICS updated_count = ROW_COUNT;
+  RETURN updated_count;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.set_chunk_embeddings(uuid[], text[], text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.set_chunk_embeddings(uuid[], text[], text) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.set_chunk_embeddings(uuid[], text[], text) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.get_chunk_embedding_dimension()
+RETURNS integer
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT substring(format_type(a.atttypid, a.atttypmod) FROM '\((\d+)\)')::integer
+  FROM pg_attribute AS a
+  JOIN pg_class AS c ON c.oid = a.attrelid
+  JOIN pg_namespace AS n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relname = 'document_chunks'
+    AND a.attname = 'embedding'
+    AND NOT a.attisdropped;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_chunk_embedding_dimension() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_chunk_embedding_dimension() FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_chunk_embedding_dimension() TO service_role;
+
+CREATE OR REPLACE FUNCTION public.verify_document_embeddings(
+  target_document_id uuid
+)
+RETURNS TABLE (
+  total_chunks integer,
+  embedded_chunks integer
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  RETURN QUERY
+  SELECT
+    count(*)::integer AS total_chunks,
+    count(dc.embedding)::integer AS embedded_chunks
+  FROM public.document_chunks AS dc
+  WHERE dc.document_id = target_document_id;
+
+  BEGIN
+    ANALYZE public.document_chunks;
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.verify_document_embeddings(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.verify_document_embeddings(uuid) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_document_embeddings(uuid) TO service_role;
+-- >>> END database/migrations/008_embeddings.sql <<<

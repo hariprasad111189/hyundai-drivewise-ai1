@@ -367,7 +367,10 @@ describe('Documents API', () => {
       ['patch', `/api/documents/${id}`],
       ['delete', `/api/documents/${id}`],
       ['get', `/api/documents/${id}/preview`],
+      ['get', `/api/documents/${id}/pages`],
+      ['get', `/api/documents/${id}/chunks`],
       ['post', `/api/documents/${id}/reprocess`],
+      ['post', `/api/documents/${id}/retry-embeddings`],
     ] as const;
 
     for (const [method, path] of paths) {

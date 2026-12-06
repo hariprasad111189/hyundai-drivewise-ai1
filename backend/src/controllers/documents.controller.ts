@@ -4,18 +4,23 @@ import {
   deleteDocument,
   getDocument,
   getDocumentHistory,
+  getDocumentPage,
   getDocumentStats,
   getDocumentStatus,
   getDownloadUrl,
   getPreviewUrl,
+  listDocumentChunks,
+  listDocumentPages,
   listDocuments,
   reprocessDocument,
+  retryEmbeddings,
   updateDocument,
   uploadDocument,
 } from '../services/documents/document.service.js';
 import { sendSuccess } from '../utils/response.js';
 import {
   listDocumentsQuerySchema,
+  paginationQuerySchema,
   updateDocumentSchema,
   uploadFieldsSchema,
 } from '../validators/document.validators.js';
@@ -185,6 +190,20 @@ export async function reprocessDocumentHandler(
   }
 }
 
+export async function retryEmbeddingsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const user = requireUser(req);
+    const document = await retryEmbeddings(user.id, req.params.id as string);
+    sendSuccess(res, document);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function deleteDocumentHandler(
   req: Request,
   res: Response,
@@ -208,6 +227,78 @@ export async function getDocumentHistoryHandler(
     const user = requireUser(req);
     const jobs = await getDocumentHistory(user.id, req.params.id as string);
     sendSuccess(res, { items: jobs });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listDocumentPagesHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const user = requireUser(req);
+    const parsed = paginationQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        parsed.error.issues[0]?.message ?? 'Invalid pagination query',
+      );
+    }
+    const result = await listDocumentPages(
+      user.id,
+      req.params.id as string,
+      parsed.data.page,
+      parsed.data.pageSize,
+    );
+    sendSuccess(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getDocumentPageHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const user = requireUser(req);
+    const pageNumber = Number(req.params.pageNumber);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'pageNumber must be a positive integer');
+    }
+    const page = await getDocumentPage(user.id, req.params.id as string, pageNumber);
+    sendSuccess(res, page);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listDocumentChunksHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const user = requireUser(req);
+    const parsed = paginationQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        parsed.error.issues[0]?.message ?? 'Invalid pagination query',
+      );
+    }
+    const result = await listDocumentChunks(
+      user.id,
+      req.params.id as string,
+      parsed.data.page,
+      parsed.data.pageSize,
+    );
+    sendSuccess(res, result);
   } catch (error) {
     next(error);
   }

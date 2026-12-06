@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -7,17 +8,20 @@ import {
   HistoryDrawer,
   PreviewDialog,
 } from '@/features/documents/DocumentDialogs';
+import { ExtractedContentDrawer } from '@/features/documents/ExtractedContentDrawer';
 import { StatusBadge } from '@/features/documents/StatusBadge';
 import { UploadDialog } from '@/features/documents/UploadDialog';
 import {
   formatBytes,
   isNonTerminalStatus,
+  STATUS_STAGE_TEXT,
 } from '@/features/documents/statusStyles';
 import { ApiError } from '@/services/api';
 import {
   downloadDocumentFile,
   listDocuments,
   reprocessDocument,
+  retryDocumentEmbeddings,
   type DocumentCategory,
   type DocumentItem,
   type DocumentStatus,
@@ -28,6 +32,10 @@ const STATUS_FILTERS: { value: '' | DocumentStatus; label: string }[] = [
   { value: '', label: 'All statuses' },
   { value: 'pending', label: 'Pending' },
   { value: 'processing', label: 'Processing' },
+  { value: 'extracting', label: 'Extracting' },
+  { value: 'chunked', label: 'Chunked' },
+  { value: 'generating_embeddings', label: 'Embedding' },
+  { value: 'indexing', label: 'Indexing' },
   { value: 'completed', label: 'Completed' },
   { value: 'failed', label: 'Failed' },
   { value: 'uploaded', label: 'Uploaded' },
@@ -64,7 +72,18 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
 }
 
 function canReprocess(status: DocumentStatus): boolean {
-  return status === 'completed' || status === 'failed';
+  return status === 'completed' || status === 'failed' || status === 'chunked';
+}
+
+function canRetryEmbeddings(doc: DocumentItem): boolean {
+  return (
+    (doc.status === 'failed' || doc.status === 'chunked') &&
+    (doc.chunk_count ?? 0) > 0
+  );
+}
+
+function canViewExtracted(status: DocumentStatus): boolean {
+  return ['chunked', 'completed', 'generating_embeddings', 'indexing', 'failed'].includes(status);
 }
 
 function DocumentActions({
@@ -72,20 +91,32 @@ function DocumentActions({
   onPreview,
   onEdit,
   onHistory,
+  onExtracted,
   onDelete,
   onReprocess,
+  onRetryEmbeddings,
 }: {
   doc: DocumentItem;
   onPreview: () => void;
   onEdit: () => void;
   onHistory: () => void;
+  onExtracted: () => void;
   onDelete: () => void;
   onReprocess: () => void;
+  onRetryEmbeddings: () => void;
 }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       <button type="button" onClick={onPreview} className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50">
         Preview
+      </button>
+      <button
+        type="button"
+        disabled={!canViewExtracted(doc.status)}
+        onClick={onExtracted}
+        className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Extracted
       </button>
       <button
         type="button"
@@ -109,6 +140,15 @@ function DocumentActions({
       >
         Reprocess
       </button>
+      {canRetryEmbeddings(doc) ? (
+        <button
+          type="button"
+          onClick={onRetryEmbeddings}
+          className="rounded-md border border-violet-300 px-2 py-1 text-xs font-medium text-violet-700 hover:bg-violet-50"
+        >
+          Retry embeddings
+        </button>
+      ) : null}
       <button type="button" onClick={onHistory} className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50">
         History
       </button>
@@ -141,6 +181,7 @@ export function DocumentsPage() {
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
   const [editDoc, setEditDoc] = useState<DocumentItem | null>(null);
   const [historyDoc, setHistoryDoc] = useState<DocumentItem | null>(null);
+  const [extractedDoc, setExtractedDoc] = useState<DocumentItem | null>(null);
   const [deleteDoc, setDeleteDoc] = useState<DocumentItem | null>(null);
 
   useEffect(() => {
@@ -187,23 +228,40 @@ export function DocumentsPage() {
     }
   };
 
+  const handleRetryEmbeddings = async (doc: DocumentItem) => {
+    try {
+      await retryDocumentEmbeddings(doc.id);
+      toast.success('Embedding retry queued');
+      invalidate();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Retry embeddings failed');
+    }
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Brochure Library</h1>
           <p className="text-sm text-slate-600">
-            Upload Hyundai PDFs. Processing (extract / embed) arrives in later modules — uploads stay
-            pending for now.
+            Upload Hyundai PDFs. Text extraction, chunking, and vector embeddings run automatically.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setUploadOpen(true)}
-          className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500"
-        >
-          Upload PDF
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/documents/search-test"
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Search Test
+          </Link>
+          <button
+            type="button"
+            onClick={() => setUploadOpen(true)}
+            className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500"
+          >
+            Upload PDF
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -318,6 +376,10 @@ export function DocumentsPage() {
                         {doc.model_year ? ` · ${doc.model_year}` : ''}
                         {doc.page_count != null ? ` · ${doc.page_count} pages` : ''}
                         {doc.chunk_count != null ? ` · ${doc.chunk_count} chunks` : ''}
+                        {doc.chunk_count != null
+                          ? ` · ${doc.embedded_chunks ?? 0} / ${doc.chunk_count} embedded`
+                          : ''}
+                        {doc.embedding_model ? ` (${doc.embedding_model})` : ''}
                       </p>
                       {doc.error_message ? (
                         <p className="mt-1 text-xs text-rose-600">{doc.error_message}</p>
@@ -326,8 +388,19 @@ export function DocumentsPage() {
                     <td className="px-4 py-3 capitalize text-slate-700">{doc.vehicle_model ?? '—'}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={doc.status} />
+                      <p className="mt-1 text-xs text-slate-500">{STATUS_STAGE_TEXT[doc.status]}</p>
+                      {doc.status === 'generating_embeddings' && doc.chunk_count != null ? (
+                        <p className="mt-0.5 text-xs font-medium text-violet-700">
+                          {doc.embedded_chunks ?? 0} / {doc.chunk_count} chunks embedded
+                        </p>
+                      ) : null}
                       {isNonTerminalStatus(doc.status) ? (
-                        <p className="mt-1 text-xs text-slate-500">{doc.progress}%</p>
+                        <div className="mt-2 h-1.5 w-28 overflow-hidden rounded-full bg-slate-200">
+                          <div
+                            className="h-full rounded-full bg-sky-500 transition-all"
+                            style={{ width: `${Math.min(100, Math.max(0, doc.progress))}%` }}
+                          />
+                        </div>
                       ) : null}
                     </td>
                     <td className="px-4 py-3 text-slate-700">{formatBytes(doc.file_size_bytes)}</td>
@@ -340,8 +413,10 @@ export function DocumentsPage() {
                         onPreview={() => setPreviewDoc(doc)}
                         onEdit={() => setEditDoc(doc)}
                         onHistory={() => setHistoryDoc(doc)}
+                        onExtracted={() => setExtractedDoc(doc)}
                         onDelete={() => setDeleteDoc(doc)}
                         onReprocess={() => void handleReprocess(doc)}
+                        onRetryEmbeddings={() => void handleRetryEmbeddings(doc)}
                       />
                     </td>
                   </tr>
@@ -360,6 +435,7 @@ export function DocumentsPage() {
                       {doc.vehicle_model ?? '—'}
                       {doc.model_year ? ` · ${doc.model_year}` : ''} · {doc.category}
                     </p>
+                    <p className="mt-1 text-xs text-slate-500">{STATUS_STAGE_TEXT[doc.status]}</p>
                   </div>
                   <StatusBadge status={doc.status} />
                 </div>
@@ -374,15 +450,35 @@ export function DocumentsPage() {
                   </div>
                   <div>
                     <dt className="text-slate-400">Progress</dt>
-                    <dd>{doc.progress}%</dd>
+                    <dd>
+                      {doc.progress}%
+                      {isNonTerminalStatus(doc.status) ? (
+                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                          <div
+                            className="h-full rounded-full bg-sky-500"
+                            style={{ width: `${Math.min(100, Math.max(0, doc.progress))}%` }}
+                          />
+                        </div>
+                      ) : null}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-slate-400">Pages / chunks</dt>
                     <dd>
                       {doc.page_count ?? '—'} / {doc.chunk_count ?? '—'}
+                      {doc.chunk_count != null
+                        ? ` (${doc.embedded_chunks ?? 0} embedded${
+                            doc.embedding_model ? ` · ${doc.embedding_model}` : ''
+                          })`
+                        : ''}
                     </dd>
                   </div>
                 </dl>
+                {doc.status === 'generating_embeddings' && doc.chunk_count != null ? (
+                  <p className="mt-2 text-xs font-medium text-violet-700">
+                    {doc.embedded_chunks ?? 0} / {doc.chunk_count} chunks embedded
+                  </p>
+                ) : null}
                 {doc.error_message ? (
                   <p className="mt-2 text-xs text-rose-600">{doc.error_message}</p>
                 ) : null}
@@ -392,8 +488,10 @@ export function DocumentsPage() {
                     onPreview={() => setPreviewDoc(doc)}
                     onEdit={() => setEditDoc(doc)}
                     onHistory={() => setHistoryDoc(doc)}
+                    onExtracted={() => setExtractedDoc(doc)}
                     onDelete={() => setDeleteDoc(doc)}
                     onReprocess={() => void handleReprocess(doc)}
+                    onRetryEmbeddings={() => void handleRetryEmbeddings(doc)}
                   />
                 </div>
               </article>
@@ -438,6 +536,11 @@ export function DocumentsPage() {
         onSaved={invalidate}
       />
       <HistoryDrawer document={historyDoc} onClose={() => setHistoryDoc(null)} />
+      <ExtractedContentDrawer
+        document={extractedDoc}
+        onClose={() => setExtractedDoc(null)}
+        onUpdated={invalidate}
+      />
       <DeleteConfirmDialog
         document={deleteDoc}
         onClose={() => setDeleteDoc(null)}

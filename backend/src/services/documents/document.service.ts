@@ -4,6 +4,7 @@ import { env } from '../../config/env.js';
 import { AppError } from '../../middleware/error-handler.js';
 import { writeAuditLog } from '../audit.js';
 import { logger } from '../../utils/logger.js';
+import { kickDocumentWorker } from '../../jobs/document-worker.js';
 import {
   findDocumentByOwnerAndHash,
   findDocumentForOwner,
@@ -16,8 +17,16 @@ import {
   listJobsForDocument,
   deleteDocumentForOwner,
   resetDocumentForReprocess,
+  resetDocumentForRetryEmbeddings,
   updateDocumentForOwner,
 } from '../../repositories/document.repository.js';
+import {
+  findPageForOwner,
+  getEmbeddingSummariesForDocuments,
+  getEmbeddingSummaryForDocument,
+  listChunksForOwner,
+  listPagesForOwner,
+} from '../../repositories/processing.repository.js';
 import type {
   DocumentDto,
   DocumentListResult,
@@ -38,6 +47,7 @@ const SIGNED_URL_TTL_SECONDS = 60 * 60;
 function toDto(
   row: Awaited<ReturnType<typeof findDocumentForOwner>> & object,
   latestJob?: ProcessingJobRow | null,
+  embeddingSummary?: { embedded_chunks: number; embedding_model: string | null },
 ): DocumentDto {
   return {
     id: row.id,
@@ -62,6 +72,12 @@ function toDto(
     created_at: row.created_at,
     updated_at: row.updated_at,
     ...(latestJob !== undefined ? { latest_job: latestJob } : {}),
+    ...(embeddingSummary !== undefined
+      ? {
+          embedded_chunks: embeddingSummary.embedded_chunks,
+          embedding_model: embeddingSummary.embedding_model,
+        }
+      : {}),
   };
 }
 
@@ -191,6 +207,7 @@ export async function uploadDocument(input: {
       },
     });
 
+    kickDocumentWorker();
     return toDto(row, job);
   } catch (error) {
     const { error: removeError } = await admin.storage.from(BROCHURES_BUCKET).remove([storagePath]);
@@ -215,8 +232,16 @@ export async function listDocuments(
   query: ListDocumentsQuery,
 ): Promise<DocumentListResult> {
   const { items, total } = await listDocumentsForOwner(ownerId, query);
+  const idsWithChunks = items.filter((d) => (d.chunk_count ?? 0) > 0).map((d) => d.id);
+  const summaries =
+    idsWithChunks.length > 0
+      ? await getEmbeddingSummariesForDocuments(idsWithChunks)
+      : new Map<string, { embedded_chunks: number; embedding_model: string | null }>();
+
   return {
-    items: items.map((row) => toDto(row)),
+    items: items.map((row) =>
+      toDto(row, undefined, summaries.get(row.id) ?? { embedded_chunks: 0, embedding_model: null }),
+    ),
     page: query.page,
     pageSize: query.pageSize,
     total,
@@ -229,7 +254,11 @@ export async function getDocument(ownerId: string, documentId: string): Promise<
     throw new AppError(404, 'NOT_FOUND', 'Document not found');
   }
   const latestJob = await findLatestJob(documentId);
-  return toDto(row, latestJob);
+  const embeddingSummary =
+    (row.chunk_count ?? 0) > 0
+      ? await getEmbeddingSummaryForDocument(documentId)
+      : { embedded_chunks: 0, embedding_model: null };
+  return toDto(row, latestJob, embeddingSummary);
 }
 
 export async function getDocumentStatus(
@@ -240,11 +269,17 @@ export async function getDocumentStatus(
   if (!row) {
     throw new AppError(404, 'NOT_FOUND', 'Document not found');
   }
+  const summary =
+    (row.chunk_count ?? 0) > 0
+      ? await getEmbeddingSummaryForDocument(documentId)
+      : { embedded_chunks: 0, embedding_model: null };
   return {
     status: row.status,
     progress: row.progress,
     page_count: row.page_count,
     chunk_count: row.chunk_count,
+    embedded_chunks: summary.embedded_chunks,
+    embedding_model: summary.embedding_model,
     error_message: row.error_message,
   };
 }
@@ -331,11 +366,15 @@ export async function reprocessDocument(
     throw new AppError(409, 'CONFLICT', 'Document is currently processing');
   }
 
-  if (existing.status !== 'completed' && existing.status !== 'failed') {
+  if (
+    existing.status !== 'completed' &&
+    existing.status !== 'failed' &&
+    existing.status !== 'chunked'
+  ) {
     throw new AppError(
       409,
       'CONFLICT',
-      'Reprocess is only allowed when status is completed or failed',
+      'Reprocess is only allowed when status is chunked, completed, or failed',
     );
   }
 
@@ -357,7 +396,162 @@ export async function reprocessDocument(
     metadata: { attempt: nextAttempt },
   });
 
+  kickDocumentWorker();
   return toDto(updated, job);
+}
+
+export async function retryEmbeddings(
+  ownerId: string,
+  documentId: string,
+): Promise<DocumentDto> {
+  const existing = await findDocumentForOwner(documentId, ownerId);
+  if (!existing) {
+    throw new AppError(404, 'NOT_FOUND', 'Document not found');
+  }
+
+  if (isInProgress(existing.status)) {
+    throw new AppError(409, 'CONFLICT', 'Document is currently processing');
+  }
+
+  if (existing.status !== 'failed' && existing.status !== 'chunked') {
+    throw new AppError(
+      409,
+      'CONFLICT',
+      'Retry embeddings is only allowed when status is chunked or failed',
+    );
+  }
+
+  if (!existing.chunk_count || existing.chunk_count < 1) {
+    throw new AppError(
+      409,
+      'CONFLICT',
+      'No extracted chunks exist yet; run full reprocess instead',
+    );
+  }
+
+  const latest = await findLatestJob(documentId);
+  const nextAttempt = (latest?.attempt ?? 0) + 1;
+
+  const updated = await resetDocumentForRetryEmbeddings(documentId, ownerId);
+  const job = await insertProcessingJob({
+    documentId,
+    status: 'queued',
+    attempt: nextAttempt,
+    metrics: { mode: 'embeddings_only' },
+  });
+
+  await writeAuditLog({
+    userId: ownerId,
+    action: 'document.retry_embeddings',
+    entityType: 'document',
+    entityId: documentId,
+    metadata: { attempt: nextAttempt },
+  });
+
+  kickDocumentWorker();
+  return toDto(updated, job);
+}
+
+export async function listDocumentPages(
+  ownerId: string,
+  documentId: string,
+  page = 1,
+  pageSize = 20,
+): Promise<{
+  items: {
+    page_number: number;
+    text: string;
+    char_count: number;
+    is_empty: boolean;
+  }[];
+  page: number;
+  pageSize: number;
+  total: number;
+}> {
+  const existing = await findDocumentForOwner(documentId, ownerId);
+  if (!existing) {
+    throw new AppError(404, 'NOT_FOUND', 'Document not found');
+  }
+
+  const result = await listPagesForOwner(documentId, ownerId, page, pageSize);
+  return {
+    items: result.items.map((row) => ({
+      page_number: row.page_number,
+      text: row.text,
+      char_count: row.char_count,
+      is_empty: row.is_empty,
+    })),
+    page,
+    pageSize,
+    total: result.total,
+  };
+}
+
+export async function getDocumentPage(
+  ownerId: string,
+  documentId: string,
+  pageNumber: number,
+): Promise<{
+  page_number: number;
+  text: string;
+  char_count: number;
+  is_empty: boolean;
+}> {
+  const existing = await findDocumentForOwner(documentId, ownerId);
+  if (!existing) {
+    throw new AppError(404, 'NOT_FOUND', 'Document not found');
+  }
+
+  const row = await findPageForOwner(documentId, ownerId, pageNumber);
+  if (!row) {
+    throw new AppError(404, 'NOT_FOUND', 'Page not found');
+  }
+
+  return {
+    page_number: row.page_number,
+    text: row.text,
+    char_count: row.char_count,
+    is_empty: row.is_empty,
+  };
+}
+
+export async function listDocumentChunks(
+  ownerId: string,
+  documentId: string,
+  page = 1,
+  pageSize = 20,
+): Promise<{
+  items: {
+    chunk_index: number;
+    page_start: number | null;
+    page_end: number | null;
+    content: string;
+    variant: string | null;
+    embedded: boolean;
+  }[];
+  page: number;
+  pageSize: number;
+  total: number;
+}> {
+  const existing = await findDocumentForOwner(documentId, ownerId);
+  if (!existing) {
+    throw new AppError(404, 'NOT_FOUND', 'Document not found');
+  }
+
+  const result = await listChunksForOwner(documentId, ownerId, page, pageSize);
+  return {
+    items: result.items.map((row) => ({
+      chunk_index: row.chunk_index,
+      page_start: row.page_start,
+      page_end: row.page_end,
+      content: row.content,
+      variant: row.variant,
+      embedded: row.embedding != null,
+    })),
+    page,
+    pageSize,
+    total: result.total,
+  };
 }
 
 export async function deleteDocument(

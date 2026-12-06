@@ -64,6 +64,7 @@ export async function insertProcessingJob(input: {
   documentId: string;
   status: ProcessingJobRow['status'];
   attempt: number;
+  metrics?: Record<string, unknown>;
 }): Promise<ProcessingJobRow> {
   const { data, error } = await getSupabaseAdmin()
     .from('document_processing_jobs')
@@ -71,7 +72,7 @@ export async function insertProcessingJob(input: {
       document_id: input.documentId,
       status: input.status,
       attempt: input.attempt,
-      metrics: {},
+      metrics: input.metrics ?? {},
     })
     .select('*')
     .single();
@@ -209,6 +210,8 @@ export async function resetDocumentForReprocess(
       status: 'pending',
       progress: 0,
       error_message: null,
+      page_count: null,
+      chunk_count: null,
     })
     .eq('id', documentId)
     .eq('owner_id', ownerId)
@@ -217,6 +220,32 @@ export async function resetDocumentForReprocess(
 
   if (error) {
     throw new Error(`Failed to reset document: ${error.message}`);
+  }
+  if (!data) {
+    throw new Error('Document not found for owner');
+  }
+
+  return data as DocumentRow;
+}
+
+export async function resetDocumentForRetryEmbeddings(
+  documentId: string,
+  ownerId: string,
+): Promise<DocumentRow> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('documents')
+    .update({
+      status: 'pending',
+      progress: 55,
+      error_message: null,
+    })
+    .eq('id', documentId)
+    .eq('owner_id', ownerId)
+    .select('*')
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to queue embedding retry: ${error.message}`);
   }
   if (!data) {
     throw new Error('Document not found for owner');

@@ -6,6 +6,7 @@ export type DocumentStatus =
   | 'pending'
   | 'processing'
   | 'extracting'
+  | 'chunked'
   | 'generating_embeddings'
   | 'indexing'
   | 'completed'
@@ -46,6 +47,18 @@ export interface DocumentItem {
   created_at: string;
   updated_at: string;
   latest_job?: ProcessingJob | null;
+  embedded_chunks?: number;
+  embedding_model?: string | null;
+}
+
+export interface DocumentStatusResponse {
+  status: DocumentStatus;
+  progress: number;
+  page_count: number | null;
+  chunk_count: number | null;
+  embedded_chunks: number;
+  embedding_model: string | null;
+  error_message: string | null;
 }
 
 export interface ProcessingJob {
@@ -108,6 +121,10 @@ export async function fetchDocument(id: string): Promise<DocumentItem> {
   return apiFetch<DocumentItem>(`/api/documents/${id}`);
 }
 
+export async function fetchDocumentStatus(id: string): Promise<DocumentStatusResponse> {
+  return apiFetch<DocumentStatusResponse>(`/api/documents/${id}/status`);
+}
+
 export async function updateDocument(
   id: string,
   body: {
@@ -137,6 +154,45 @@ export async function reprocessDocument(id: string): Promise<DocumentItem> {
   return apiFetch<DocumentItem>(`/api/documents/${id}/reprocess`, { method: 'POST' });
 }
 
+export async function retryDocumentEmbeddings(id: string): Promise<DocumentItem> {
+  return apiFetch<DocumentItem>(`/api/documents/${id}/retry-embeddings`, { method: 'POST' });
+}
+
+export type SearchTestMode = 'vector' | 'hybrid';
+
+export interface SearchTestResultItem {
+  documentId: string;
+  documentName: string;
+  vehicleModel: string | null;
+  modelYear: number | null;
+  pageStart: number | null;
+  pageEnd: number | null;
+  similarity: number;
+  contentPreview: string;
+  ftsRank?: number;
+  rrfScore?: number;
+}
+
+export interface SearchTestResponse {
+  results: SearchTestResultItem[];
+  embeddingModel: string;
+  latencyMs: number;
+  totalMatches: number;
+  mode: SearchTestMode;
+}
+
+export async function runSearchTest(body: {
+  query: string;
+  topK: number;
+  mode: SearchTestMode;
+  model?: string;
+}): Promise<SearchTestResponse> {
+  return apiFetch<SearchTestResponse>('/api/search/test', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
 export async function fetchPreviewUrl(id: string): Promise<{ url: string; expires_in: number }> {
   return apiFetch(`/api/documents/${id}/preview`);
 }
@@ -154,6 +210,38 @@ export async function fetchDocumentHistory(
   id: string,
 ): Promise<{ items: ProcessingJob[] }> {
   return apiFetch(`/api/documents/${id}/history`);
+}
+
+export type DocumentPageItem = {
+  page_number: number;
+  text: string;
+  char_count: number;
+  is_empty: boolean;
+};
+
+export type DocumentChunkItem = {
+  chunk_index: number;
+  page_start: number | null;
+  page_end: number | null;
+  content: string;
+  variant: string | null;
+  embedded: boolean;
+};
+
+export async function fetchDocumentPages(
+  id: string,
+  page = 1,
+  pageSize = 50,
+): Promise<{ items: DocumentPageItem[]; page: number; pageSize: number; total: number }> {
+  return apiFetch(`/api/documents/${id}/pages?page=${page}&pageSize=${pageSize}`);
+}
+
+export async function fetchDocumentChunks(
+  id: string,
+  page = 1,
+  pageSize = 50,
+): Promise<{ items: DocumentChunkItem[]; page: number; pageSize: number; total: number }> {
+  return apiFetch(`/api/documents/${id}/chunks?page=${page}&pageSize=${pageSize}`);
 }
 
 export function uploadDocument(

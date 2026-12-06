@@ -12,12 +12,15 @@ const envSchema = z
     SUPABASE_URL: z.string().url().optional(),
     SUPABASE_ANON_KEY: z.string().min(1).optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
-    GEMINI_API_KEY: z.string().optional(),
+    GEMINI_API_KEY: z.string().min(1).optional(),
     GEMINI_CHAT_MODEL: z.string().default('gemini-2.0-flash'),
-    GEMINI_EMBEDDING_MODEL: z.string().default('text-embedding-004'),
+    GEMINI_EMBEDDING_MODEL: z.string().default('gemini-embedding-001'),
     EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(768),
-    CHUNK_SIZE: z.coerce.number().int().positive().default(1000),
-    CHUNK_OVERLAP: z.coerce.number().int().nonnegative().default(200),
+    EMBEDDING_BATCH_SIZE: z.coerce.number().int().min(1).max(100).default(20),
+    EMBEDDING_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(5),
+    EMBEDDING_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(60),
+    CHUNK_SIZE: z.coerce.number().int().positive().default(1200),
+    CHUNK_OVERLAP: z.coerce.number().int().nonnegative().default(150),
     RETRIEVAL_TOP_K: z.coerce.number().int().positive().default(5),
     SIMILARITY_THRESHOLD: z.coerce.number().min(0).max(1).default(0.7),
     MAX_UPLOAD_MB: z.coerce.number().positive().default(50),
@@ -31,6 +34,7 @@ const envSchema = z
       'SUPABASE_URL',
       'SUPABASE_ANON_KEY',
       'SUPABASE_SERVICE_ROLE_KEY',
+      'GEMINI_API_KEY',
     ] as const;
 
     for (const key of requiredWhenNotTest) {

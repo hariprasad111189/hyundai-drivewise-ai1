@@ -4,11 +4,24 @@ export const STATUS_LABELS: Record<DocumentStatus, string> = {
   uploaded: 'Uploaded',
   pending: 'Pending',
   processing: 'Processing',
-  extracting: 'Extracting',
+  extracting: 'Extracting text',
+  chunked: 'Extracted - awaiting embeddings',
   generating_embeddings: 'Embedding',
   indexing: 'Indexing',
   completed: 'Completed',
   failed: 'Failed',
+};
+
+export const STATUS_STAGE_TEXT: Record<DocumentStatus, string> = {
+  uploaded: 'File stored',
+  pending: 'Queued for processing',
+  processing: 'Cleaning and chunking',
+  extracting: 'Extracting page text',
+  chunked: 'Text chunked — starting embeddings',
+  generating_embeddings: 'Generating Gemini embeddings',
+  indexing: 'Verifying and indexing vectors',
+  completed: 'Ready for vector search',
+  failed: 'Processing failed',
 };
 
 export const STATUS_BADGE_CLASS: Record<DocumentStatus, string> = {
@@ -16,6 +29,7 @@ export const STATUS_BADGE_CLASS: Record<DocumentStatus, string> = {
   pending: 'bg-amber-100 text-amber-800',
   processing: 'bg-sky-100 text-sky-800',
   extracting: 'bg-indigo-100 text-indigo-800',
+  chunked: 'bg-teal-100 text-teal-800',
   generating_embeddings: 'bg-violet-100 text-violet-800',
   indexing: 'bg-cyan-100 text-cyan-800',
   completed: 'bg-emerald-100 text-emerald-800',
