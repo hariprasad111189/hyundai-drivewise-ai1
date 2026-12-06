@@ -1,6 +1,6 @@
 # Architecture
 
-Status key: **implemented** (Modules 1–3 + Auth) · **planned** (later modules)
+Status key: **implemented** (Modules 1–4) · **planned** (later modules)
 
 ## High-level
 
@@ -10,14 +10,15 @@ Browser (React + Supabase Auth anon key)
    ▼
 Express API
    ├── Auth middleware          [implemented]
-   ├── Document upload + PDF    [planned]
-   ├── Embeddings (Gemini)      [planned]
+   ├── Document upload/library  [implemented — pending jobs only]
+   ├── PDF extract / chunk      [planned — Module 5]
+   ├── Embeddings (Gemini)      [planned — Module 6]
    ├── RAG retrieval            [planned]
    ├── Recommendations          [planned]
    └── Health / Ready           [implemented]
           │
           ▼
-   Supabase (Postgres + pgvector + Auth + Storage)  [schema + auth implemented]
+   Supabase (Postgres + pgvector + Auth + Storage)  [schema + auth + brochures bucket]
 ```
 
 ## Authentication decision (Module 2)
@@ -44,13 +45,15 @@ The Express API does **not** duplicate password signup/signin/reset endpoints. B
 - Frontend AuthProvider, ProtectedRoute/AdminRoute, login/register/forgot/reset/verify/profile
 - App shell with sidebar after login (`/dashboard`)
 - Landing Login / Get Started CTAs
+- Document upload to private `brochures` bucket, owner-scoped library UI (`/documents`), dashboard stats
+- Uploads stop at `status=pending` with a `document_processing_jobs` row (`queued`) — no PDF extract/embed yet
 
 ## Planned
 
-- PDF ingestion, chunking, embeddings, and vector search
+- PDF text extraction, chunking, embeddings, and vector search
 - Gemini chat / RAG orchestration
 - Vehicle comparison, garage, analytics, and recommendation features
-- Background jobs for document processing
+- Background workers for document processing
 
 ## Environment boundaries
 

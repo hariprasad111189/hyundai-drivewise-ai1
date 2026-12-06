@@ -20,7 +20,7 @@ const envSchema = z
     CHUNK_OVERLAP: z.coerce.number().int().nonnegative().default(200),
     RETRIEVAL_TOP_K: z.coerce.number().int().positive().default(5),
     SIMILARITY_THRESHOLD: z.coerce.number().min(0).max(1).default(0.7),
-    MAX_UPLOAD_MB: z.coerce.number().positive().default(10),
+    MAX_UPLOAD_MB: z.coerce.number().positive().default(50),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'test') {

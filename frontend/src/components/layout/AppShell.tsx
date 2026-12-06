@@ -17,7 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Vehicle Explorer', comingSoon: true },
   { label: 'Compare', comingSoon: true },
   { label: 'Smart Car Finder', comingSoon: true },
-  { label: 'Brochure Library', comingSoon: true },
+  { label: 'Brochure Library', to: '/documents' },
   { label: 'Garage', comingSoon: true },
   { label: 'History', comingSoon: true },
   { label: 'Profile', to: '/profile' },

@@ -31,7 +31,7 @@ describe('env validation', () => {
     expect(parsed.CHUNK_OVERLAP).toBe(200);
     expect(parsed.RETRIEVAL_TOP_K).toBe(5);
     expect(parsed.SIMILARITY_THRESHOLD).toBe(0.7);
-    expect(parsed.MAX_UPLOAD_MB).toBe(10);
+    expect(parsed.MAX_UPLOAD_MB).toBe(50);
   });
 
   it('allows missing Supabase vars when NODE_ENV is test', () => {
