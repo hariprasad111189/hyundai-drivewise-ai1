@@ -13,9 +13,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "db:verify": "tsx scripts/db-verify.ts",
     "format": "prettier --write \"src/**/*.{ts,js,json}\" \"tests/**/*.{ts,js}\""
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^5.1.0",

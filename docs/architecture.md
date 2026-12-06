@@ -1,6 +1,6 @@
 # Architecture
 
-Status key: **implemented** (Module 1) · **planned** (later modules)
+Status key: **implemented** (Modules 1–3) · **planned** (later modules)
 
 ## High-level (planned)
 
@@ -17,16 +17,19 @@ Express API
    └── Health / Ready           [implemented]
           │
           ▼
-   Supabase (Postgres + pgvector + Auth + Storage)  [planned]
+   Supabase (Postgres + pgvector + Auth + Storage)  [schema implemented]
 ```
 
 ## Implemented now
 
 - npm workspaces monorepo (`frontend`, `backend`)
 - Express app factory (`app.ts`) + server entry (`server.ts`)
-- Zod-validated environment loading with fail-fast errors
+- Zod-validated environment loading with fail-fast errors (Supabase keys required when `NODE_ENV != test`)
 - Security/ops middleware: Helmet, CORS (FRONTEND_URL only), JSON body limit, rate limit, request IDs, Pino logging, centralized error + 404 handlers
-- `GET /api/health` and `GET /api/ready` (ready checks report `not_configured` for database and Gemini)
+- `GET /api/health` and `GET /api/ready` (database check runs a real `vehicles` query when Supabase is configured; Gemini stays `not_configured`)
+- Supabase admin + user-scoped clients (`backend/src/config/supabase.ts`)
+- Ordered SQL migrations + RLS + private `brochures` storage bucket + seed vehicles (see `docs/database-design.md`)
+- `npm run db:verify -w backend` schema/storage verification script
 - React + Vite frontend with Tailwind CSS v4 / shadcn-ready setup
 - Landing page + live `/status` page that calls the real backend via TanStack Query
 - Typed frontend API client (`services/api.ts`)
@@ -34,7 +37,6 @@ Express API
 
 ## Planned
 
-- Supabase schema, migrations, RLS, and repositories
 - Authentication and protected routes
 - PDF ingestion, chunking, embeddings, and vector search
 - Gemini chat / RAG orchestration

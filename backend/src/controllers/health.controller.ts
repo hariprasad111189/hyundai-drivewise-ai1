@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { env } from '../config/env.js';
-import type { HealthData, ReadyData } from '../types/api.js';
+import { getSupabaseAdmin, isSupabaseConfigured } from '../config/supabase.js';
+import type { HealthData, ReadyCheckStatus, ReadyData } from '../types/api.js';
 import { sendSuccess } from '../utils/response.js';
 
 const SERVICE_NAME = 'drivewise-api';
@@ -17,17 +18,33 @@ function baseHealth(): HealthData {
   };
 }
 
+async function checkDatabase(): Promise<ReadyCheckStatus> {
+  if (!isSupabaseConfigured()) {
+    return 'not_configured';
+  }
+
+  try {
+    const { error } = await getSupabaseAdmin().from('vehicles').select('id').limit(1);
+    return error ? 'error' : 'ok';
+  } catch {
+    return 'error';
+  }
+}
+
 export function getHealth(_req: Request, res: Response): void {
   sendSuccess(res, baseHealth());
 }
 
-export function getReady(_req: Request, res: Response): void {
+export async function getReady(_req: Request, res: Response): Promise<void> {
+  const database = await checkDatabase();
+
   const data: ReadyData = {
     ...baseHealth(),
     checks: {
-      database: 'not_configured',
+      database,
       gemini: 'not_configured',
     },
   };
+
   sendSuccess(res, data);
 }

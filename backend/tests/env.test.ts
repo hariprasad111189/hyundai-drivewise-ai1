@@ -33,4 +33,57 @@ describe('env validation', () => {
     expect(parsed.SIMILARITY_THRESHOLD).toBe(0.7);
     expect(parsed.MAX_UPLOAD_MB).toBe(10);
   });
+
+  it('allows missing Supabase vars when NODE_ENV is test', () => {
+    const parsed = loadEnv({
+      NODE_ENV: 'test',
+      PORT: '4000',
+      FRONTEND_URL: 'http://localhost:5173',
+    });
+
+    expect(parsed.SUPABASE_URL).toBeUndefined();
+    expect(parsed.SUPABASE_ANON_KEY).toBeUndefined();
+    expect(parsed.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+  });
+
+  it('requires Supabase vars when NODE_ENV is development', () => {
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'development',
+        PORT: '4000',
+        FRONTEND_URL: 'http://localhost:5173',
+      }),
+    ).toThrow(/SUPABASE_URL/);
+
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'development',
+        PORT: '4000',
+        FRONTEND_URL: 'http://localhost:5173',
+      }),
+    ).toThrow(/SUPABASE_ANON_KEY/);
+
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'development',
+        PORT: '4000',
+        FRONTEND_URL: 'http://localhost:5173',
+      }),
+    ).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
+  });
+
+  it('accepts valid Supabase vars outside test', () => {
+    const parsed = loadEnv({
+      NODE_ENV: 'development',
+      PORT: '4000',
+      FRONTEND_URL: 'http://localhost:5173',
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_ANON_KEY: 'anon-key',
+      SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+    });
+
+    expect(parsed.SUPABASE_URL).toBe('https://example.supabase.co');
+    expect(parsed.SUPABASE_ANON_KEY).toBe('anon-key');
+    expect(parsed.SUPABASE_SERVICE_ROLE_KEY).toBe('service-role-key');
+  });
 });
