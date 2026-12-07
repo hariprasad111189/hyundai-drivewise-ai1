@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { env } from '../config/env.js';
 import {
   getTestLabCasesHandler,
   getTestLabRunHandler,
@@ -8,8 +9,14 @@ import {
 import { requireAuth } from '../middleware/auth.js';
 import { createChatRateLimiter } from './chat.routes.js';
 
+export function createTestLabRateLimiter(
+  maxRuns = env.NODE_ENV === 'test' ? 10_000 : 5,
+) {
+  return createChatRateLimiter(maxRuns);
+}
+
 const testLabRouter = Router();
-const testLabRunLimiter = createChatRateLimiter(5);
+const testLabRunLimiter = createTestLabRateLimiter();
 
 testLabRouter.use(requireAuth);
 testLabRouter.get('/cases', getTestLabCasesHandler);

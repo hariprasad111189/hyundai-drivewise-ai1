@@ -30,22 +30,32 @@ const upload = multer({
   },
 });
 
-const uploadRateLimit = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: env.NODE_ENV === 'test' ? 10_000 : 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => req.user?.id ?? req.ip ?? 'anonymous',
-  message: {
-    success: false,
-    error: {
-      code: 'RATE_LIMIT_EXCEEDED',
-      message: 'Too many uploads, please try again later',
+export function createUploadRateLimiter(
+  maxUploads = env.NODE_ENV === 'test' ? 10_000 : 20,
+) {
+  return rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: maxUploads,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => req.user?.id ?? req.ip ?? 'anonymous',
+    message: {
+      success: false,
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Too many uploads, please try again later',
+      },
     },
-  },
-});
+  });
+}
+
+const uploadRateLimit = createUploadRateLimiter();
 
 function multerErrorHandler(err: unknown, _req: Request, res: Response, next: NextFunction): void {
+  if (!err) {
+    next();
+    return;
+  }
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
       sendError(
@@ -59,7 +69,8 @@ function multerErrorHandler(err: unknown, _req: Request, res: Response, next: Ne
     sendError(res, 400, 'VALIDATION_ERROR', err.message);
     return;
   }
-  next(err);
+  const message = err instanceof Error ? err.message : 'Invalid multipart upload request';
+  sendError(res, 400, 'VALIDATION_ERROR', message);
 }
 
 const documentsRouter = Router();

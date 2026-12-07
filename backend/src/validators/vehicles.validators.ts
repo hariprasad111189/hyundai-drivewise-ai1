@@ -41,6 +41,7 @@ export const compareVehiclesSchema = z
       .optional(),
     refresh: z.boolean().optional().default(false),
   })
+  .strict()
   .refine(
     (data) => {
       if (!data.variantFilters) return true;
@@ -51,27 +52,31 @@ export const compareVehiclesSchema = z
     { message: 'Variant filters must correspond to selected vehicle slugs' },
   );
 
-export const saveComparisonSchema = z.object({
-  title: z.string().trim().min(1, 'Title is required').max(120, 'Title is too long'),
-  payload: z
-    .object({
-      slugs: z.array(vehicleSlugSchema).min(2).max(3),
-      categories: z.array(vehicleCategorySchema).optional(),
-      variantFilters: z.record(z.string(), z.string()).optional(),
-      sourceHash: z.string().optional().default(''),
-    })
-    .passthrough(),
-});
+export const saveComparisonSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Title is required').max(120, 'Title is too long'),
+    payload: z
+      .object({
+        slugs: z.array(vehicleSlugSchema).min(2).max(3),
+        categories: z.array(vehicleCategorySchema).optional(),
+        variantFilters: z.record(z.string(), z.string()).optional(),
+        sourceHash: z.string().optional().default(''),
+      })
+      .passthrough(),
+  })
+  .strict();
 
-export const compareVariantsSchema = z.object({
-  slug: vehicleSlugSchema,
-  variants: z
-    .array(z.string().trim().min(1, 'Variant name cannot be empty').max(60))
-    .min(2, 'Select at least 2 variants to compare')
-    .max(4, 'Select at most 4 variants to compare')
-    .refine(
-      (arr) => new Set(arr.map((v) => v.toLowerCase())).size === arr.length,
-      'Variants must be distinct',
-    ),
-  refresh: z.boolean().optional().default(false),
-});
+export const compareVariantsSchema = z
+  .object({
+    slug: vehicleSlugSchema,
+    variants: z
+      .array(z.string().trim().min(1, 'Variant name cannot be empty').max(60))
+      .min(2, 'Select at least 2 variants to compare')
+      .max(4, 'Select at most 4 variants to compare')
+      .refine(
+        (arr) => new Set(arr.map((v) => v.toLowerCase())).size === arr.length,
+        'Variants must be distinct',
+      ),
+    refresh: z.boolean().optional().default(false),
+  })
+  .strict();

@@ -10,15 +10,18 @@ import {
 import { sendSuccess } from '../utils/response.js';
 import { conversationPaginationSchema, uuidParamSchema } from '../validators/chat.validators.js';
 
-const runTestLabSchema = z.object({
-  caseIds: z.array(z.string().trim().min(1)).max(20).optional(),
-  custom: z
-    .object({
-      question: z.string().trim().min(3, 'Question must be at least 3 characters').max(500),
-      expectRefusal: z.boolean(),
-    })
-    .optional(),
-});
+const runTestLabSchema = z
+  .object({
+    caseIds: z.array(z.string().trim().min(1)).max(20).optional(),
+    custom: z
+      .object({
+        question: z.string().trim().min(3, 'Question must be at least 3 characters').max(500),
+        expectRefusal: z.boolean(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
 
 function requireUser(req: Request) {
   if (!req.user) {

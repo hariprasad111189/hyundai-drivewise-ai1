@@ -13,9 +13,11 @@ import {
 import { sendSuccess } from '../utils/response.js';
 import { conversationPaginationSchema, uuidParamSchema } from '../validators/chat.validators.js';
 
-const updateRoleSchema = z.object({
-  role: z.enum(['user', 'admin']),
-});
+const updateRoleSchema = z
+  .object({
+    role: z.enum(['user', 'admin']),
+  })
+  .strict();
 
 const adminJobsQuerySchema = conversationPaginationSchema.extend({
   status: z.enum(['queued', 'running', 'completed', 'failed']).optional(),

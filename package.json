@@ -16,6 +16,8 @@
     "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
     "test": "npm run test -w backend && npm run test -w frontend",
     "test:responsive": "npm run test:responsive -w frontend",
+    "secret:scan": "tsx scripts/secret-scan.ts",
+    "smoke:prod": "tsx scripts/smoke-prod.ts",
     "screenshots": "npm run screenshots -w frontend",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\""
   },

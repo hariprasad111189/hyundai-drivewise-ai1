@@ -3,6 +3,7 @@ export type PdfErrorCode =
   | 'PDF_ENCRYPTED'
   | 'PDF_EMPTY'
   | 'PDF_ZERO_PAGES'
+  | 'PDF_TOO_MANY_PAGES'
   | 'PDF_EXTRACT_FAILED';
 
 export class PdfProcessingError extends Error {

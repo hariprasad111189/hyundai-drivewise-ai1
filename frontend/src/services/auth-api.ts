@@ -17,3 +17,10 @@ export function logoutOnServer(): Promise<{ loggedOut: boolean }> {
     method: 'POST',
   });
 }
+
+export function deleteMyAccount(): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>('/api/auth/me', {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm: 'DELETE' }),
+  });
+}

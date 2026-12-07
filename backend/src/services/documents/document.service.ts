@@ -112,6 +112,9 @@ export function validateUploadFile(file: Express.Multer.File | undefined): Expre
   }
 
   const original = file.originalname || '';
+  if (original.includes('\0')) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Filename contains invalid characters');
+  }
   if (!original.toLowerCase().endsWith('.pdf')) {
     throw new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Only .pdf files are allowed');
   }

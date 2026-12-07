@@ -6,14 +6,14 @@ import { logger } from './utils/logger.js';
 
 const app = createApp(env);
 
-const server = app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, '0.0.0.0', () => {
   logger.info(
     {
       port: env.PORT,
       environment: env.NODE_ENV,
       frontendUrl: env.FRONTEND_URL,
     },
-    `DriveWise API listening on port ${env.PORT}`,
+    `DriveWise API listening on 0.0.0.0:${env.PORT}`,
   );
 
   void verifyEmbeddingVectorDimension();

@@ -101,4 +101,22 @@ describe('env validation', () => {
     expect(parsed.SUPABASE_SERVICE_ROLE_KEY).toBe('service-role-key');
     expect(parsed.GEMINI_API_KEY).toBe('gemini-key');
   });
+
+  it('defaults MAX_UPLOAD_MB to 25 in production and allows comma-separated FRONTEND_URL origins', () => {
+    const prod = loadEnv({
+      NODE_ENV: 'production',
+      PORT: '4000',
+      FRONTEND_URL: 'https://drivewise.vercel.app, https://drivewise-preview.vercel.app/',
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_ANON_KEY: 'anon-key',
+      SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+      GEMINI_API_KEY: 'gemini-key',
+    });
+
+    expect(prod.MAX_UPLOAD_MB).toBe(25);
+    expect(prod.MAX_PDF_PAGES).toBe(300);
+    expect(prod.FRONTEND_URL).toBe(
+      'https://drivewise.vercel.app,https://drivewise-preview.vercel.app',
+    );
+  });
 });

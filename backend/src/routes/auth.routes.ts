@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import {
   adminPing,
+  deleteMe,
   getMe,
   logout,
   patchMe,
@@ -10,19 +11,25 @@ import {
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { env } from '../config/env.js';
 
-const authRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: env.NODE_ENV === 'test' ? 10_000 : 40,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    error: {
-      code: 'RATE_LIMIT_EXCEEDED',
-      message: 'Too many authentication requests, please try again later',
+export function createAuthRateLimiter(
+  maxRequests = env.NODE_ENV === 'test' ? 10_000 : 40,
+) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: maxRequests,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      success: false,
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Too many authentication requests, please try again later',
+      },
     },
-  },
-});
+  });
+}
+
+const authRateLimit = createAuthRateLimiter();
 
 const authRouter = Router();
 
@@ -30,6 +37,7 @@ authRouter.use(authRateLimit);
 
 authRouter.get('/auth/me', requireAuth, getMe);
 authRouter.patch('/auth/me', requireAuth, patchMe);
+authRouter.delete('/auth/me', requireAuth, deleteMe);
 authRouter.post('/auth/logout', requireAuth, logout);
 
 /** Middleware proof route — not for product UI. */

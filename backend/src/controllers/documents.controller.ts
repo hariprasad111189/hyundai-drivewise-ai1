@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { z } from 'zod';
 import { AppError } from '../middleware/error-handler.js';
 import {
   deleteDocument,
@@ -18,12 +19,23 @@ import {
   uploadDocument,
 } from '../services/documents/document.service.js';
 import { sendSuccess } from '../utils/response.js';
+import { uuidParamSchema } from '../validators/chat.validators.js';
 import {
   listDocumentsQuerySchema,
   paginationQuerySchema,
   updateDocumentSchema,
   uploadFieldsSchema,
 } from '../validators/document.validators.js';
+
+const pageNumberParamSchema = z.coerce.number().int().min(1).max(10_000);
+
+function parseDocumentId(rawId: unknown): string {
+  const parsed = uuidParamSchema.safeParse(rawId);
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid document ID');
+  }
+  return parsed.data;
+}
 
 function requireUser(req: Request) {
   if (!req.user) {
@@ -104,7 +116,8 @@ export async function getDocumentHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
-    const document = await getDocument(user.id, req.params.id as string);
+    const documentId = parseDocumentId(req.params.id);
+    const document = await getDocument(user.id, documentId);
     sendSuccess(res, document);
   } catch (error) {
     next(error);
@@ -118,7 +131,8 @@ export async function getDocumentStatusHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
-    const status = await getDocumentStatus(user.id, req.params.id as string);
+    const documentId = parseDocumentId(req.params.id);
+    const status = await getDocumentStatus(user.id, documentId);
     sendSuccess(res, status);
   } catch (error) {
     next(error);
@@ -132,7 +146,8 @@ export async function getDocumentPreviewHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
-    const result = await getPreviewUrl(user.id, req.params.id as string);
+    const documentId = parseDocumentId(req.params.id);
+    const result = await getPreviewUrl(user.id, documentId);
     sendSuccess(res, result);
   } catch (error) {
     next(error);
@@ -146,7 +161,8 @@ export async function getDocumentDownloadHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
-    const result = await getDownloadUrl(user.id, req.params.id as string);
+    const documentId = parseDocumentId(req.params.id);
+    const result = await getDownloadUrl(user.id, documentId);
     sendSuccess(res, result);
   } catch (error) {
     next(error);
@@ -160,6 +176,7 @@ export async function patchDocumentHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
+    const documentId = parseDocumentId(req.params.id);
     const parsed = updateDocumentSchema.safeParse(req.body);
     if (!parsed.success) {
       throw new AppError(
@@ -169,7 +186,7 @@ export async function patchDocumentHandler(
       );
     }
 
-    const document = await updateDocument(user.id, req.params.id as string, parsed.data);
+    const document = await updateDocument(user.id, documentId, parsed.data);
     sendSuccess(res, document);
   } catch (error) {
     next(error);
@@ -183,7 +200,8 @@ export async function reprocessDocumentHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
-    const document = await reprocessDocument(user.id, req.params.id as string);
+    const documentId = parseDocumentId(req.params.id);
+    const document = await reprocessDocument(user.id, documentId);
     sendSuccess(res, document);
   } catch (error) {
     next(error);
@@ -197,7 +215,8 @@ export async function retryEmbeddingsHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
-    const document = await retryEmbeddings(user.id, req.params.id as string);
+    const documentId = parseDocumentId(req.params.id);
+    const document = await retryEmbeddings(user.id, documentId);
     sendSuccess(res, document);
   } catch (error) {
     next(error);
@@ -211,7 +230,8 @@ export async function deleteDocumentHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
-    const result = await deleteDocument(user.id, req.params.id as string);
+    const documentId = parseDocumentId(req.params.id);
+    const result = await deleteDocument(user.id, documentId);
     sendSuccess(res, result);
   } catch (error) {
     next(error);
@@ -225,7 +245,8 @@ export async function getDocumentHistoryHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
-    const jobs = await getDocumentHistory(user.id, req.params.id as string);
+    const documentId = parseDocumentId(req.params.id);
+    const jobs = await getDocumentHistory(user.id, documentId);
     sendSuccess(res, { items: jobs });
   } catch (error) {
     next(error);
@@ -239,6 +260,7 @@ export async function listDocumentPagesHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
+    const documentId = parseDocumentId(req.params.id);
     const parsed = paginationQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       throw new AppError(
@@ -249,7 +271,7 @@ export async function listDocumentPagesHandler(
     }
     const result = await listDocumentPages(
       user.id,
-      req.params.id as string,
+      documentId,
       parsed.data.page,
       parsed.data.pageSize,
     );
@@ -266,11 +288,12 @@ export async function getDocumentPageHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
-    const pageNumber = Number(req.params.pageNumber);
-    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
+    const documentId = parseDocumentId(req.params.id);
+    const parsedPage = pageNumberParamSchema.safeParse(req.params.pageNumber);
+    if (!parsedPage.success) {
       throw new AppError(400, 'VALIDATION_ERROR', 'pageNumber must be a positive integer');
     }
-    const page = await getDocumentPage(user.id, req.params.id as string, pageNumber);
+    const page = await getDocumentPage(user.id, documentId, parsedPage.data);
     sendSuccess(res, page);
   } catch (error) {
     next(error);
@@ -284,6 +307,7 @@ export async function listDocumentChunksHandler(
 ): Promise<void> {
   try {
     const user = requireUser(req);
+    const documentId = parseDocumentId(req.params.id);
     const parsed = paginationQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       throw new AppError(
@@ -294,7 +318,7 @@ export async function listDocumentChunksHandler(
     }
     const result = await listDocumentChunks(
       user.id,
-      req.params.id as string,
+      documentId,
       parsed.data.page,
       parsed.data.pageSize,
     );

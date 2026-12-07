@@ -4,7 +4,7 @@ import { AppError } from '../middleware/error-handler.js';
 import { writeAuditLog } from '../services/audit.js';
 import type { ProfileDto } from '../types/auth.js';
 import { sendSuccess } from '../utils/response.js';
-import { updateProfileSchema } from '../validators/auth.validators.js';
+import { deleteAccountSchema, updateProfileSchema } from '../validators/auth.validators.js';
 
 function toProfileDto(user: NonNullable<Request['user']>): ProfileDto {
   return {
@@ -90,6 +90,96 @@ export async function logout(req: Request, res: Response, next: NextFunction): P
     });
 
     sendSuccess(res, { loggedOut: true });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteMe(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+    }
+
+    const parsed = deleteAccountSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message ?? 'Type DELETE to confirm account deletion';
+      throw new AppError(400, 'VALIDATION_ERROR', message);
+    }
+
+    const userId = req.user.id;
+    const admin = getSupabaseAdmin();
+    const bucket = admin.storage.from('brochures');
+
+    // Collect storage object paths under <userId>/ in batches plus any document records.
+    const pathsToRemove = new Set<string>();
+    const pageLimit = 100;
+    let offset = 0;
+
+    for (;;) {
+      const { data: objects, error: listError } = await bucket.list(userId, {
+        limit: pageLimit,
+        offset,
+      });
+      if (listError) {
+        throw new AppError(500, 'ACCOUNT_DELETE_FAILED', 'Unable to list user storage files');
+      }
+      if (!objects || objects.length === 0) {
+        break;
+      }
+      for (const obj of objects) {
+        if (obj.name) {
+          pathsToRemove.add(`${userId}/${obj.name}`);
+        }
+      }
+      if (objects.length < pageLimit) {
+        break;
+      }
+      offset += pageLimit;
+    }
+
+    const { data: userDocs, error: docsError } = await admin
+      .from('documents')
+      .select('storage_path')
+      .eq('owner_id', userId);
+
+    if (docsError) {
+      throw new AppError(500, 'ACCOUNT_DELETE_FAILED', 'Unable to inspect user documents');
+    }
+
+    for (const row of userDocs ?? []) {
+      const storagePath = (row as { storage_path?: string }).storage_path;
+      if (storagePath) {
+        pathsToRemove.add(storagePath);
+      }
+    }
+
+    const removeList = Array.from(pathsToRemove);
+    for (let i = 0; i < removeList.length; i += 100) {
+      const batch = removeList.slice(i, i + 100);
+      const { error: removeError } = await bucket.remove(batch);
+      if (removeError) {
+        throw new AppError(500, 'ACCOUNT_DELETE_FAILED', 'Unable to delete stored documents');
+      }
+    }
+
+    const { error: deleteUserError } = await admin.auth.admin.deleteUser(userId);
+    if (deleteUserError) {
+      throw new AppError(500, 'ACCOUNT_DELETE_FAILED', 'Unable to delete user account');
+    }
+
+    await writeAuditLog({
+      userId: null,
+      action: 'account.delete',
+      entityType: 'account',
+      entityId: userId,
+      metadata: {
+        userId,
+        storage_objects_removed: removeList.length,
+      },
+    });
+
+    sendSuccess(res, { deleted: true });
   } catch (error) {
     next(error);
   }

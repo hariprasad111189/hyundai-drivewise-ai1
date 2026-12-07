@@ -5,11 +5,43 @@ if (process.env.NODE_ENV !== 'test') {
   loadDotenv();
 }
 
-const envSchema = z
+export function parseFrontendOrigins(raw: string): string[] {
+  return raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .map((entry) => entry.replace(/\/+$/, ''));
+}
+
+function isValidHttpOrigin(origin: string): boolean {
+  if (!origin || origin.includes('*')) {
+    return false;
+  }
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    return parsed.origin === origin;
+  } catch {
+    return false;
+  }
+}
+
+function isLocalhostOrigin(origin: string): boolean {
+  try {
+    const hostname = new URL(origin).hostname.toLowerCase();
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+  } catch {
+    return false;
+  }
+}
+
+const rawEnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive(),
-    FRONTEND_URL: z.string().url(),
+    FRONTEND_URL: z.string().trim().min(1, 'FRONTEND_URL is required'),
 
     SUPABASE_URL: z.string().url().optional(),
     SUPABASE_ANON_KEY: z.string().min(1).optional(),
@@ -33,9 +65,38 @@ const envSchema = z
     AI_REQUESTS_PER_HOUR: z.coerce.number().int().min(1).default(40),
     AI_DAILY_LIMIT: z.coerce.number().int().min(1).default(200),
     GENERATION_TIMEOUT_MS: z.coerce.number().int().min(1000).max(180000).default(45000),
-    MAX_UPLOAD_MB: z.coerce.number().positive().default(50),
+    REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300000).default(60000),
+    UPLOAD_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
+    DOCUMENT_PROCESSING_TIMEOUT_MS: z.coerce.number().int().min(5000).max(900000).default(180000),
+    MAX_PDF_PAGES: z.coerce.number().int().min(1).max(2000).default(300),
+    MAX_UPLOAD_MB: z.coerce.number().positive().max(100).optional(),
   })
   .superRefine((data, ctx) => {
+    const origins = parseFrontendOrigins(data.FRONTEND_URL);
+    if (origins.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['FRONTEND_URL'],
+        message: 'FRONTEND_URL must include at least one valid origin URL',
+      });
+    } else {
+      for (const origin of origins) {
+        if (!isValidHttpOrigin(origin)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['FRONTEND_URL'],
+            message: `Invalid FRONTEND_URL origin "${origin}": must be an exact http(s) origin without wildcards or paths`,
+          });
+        } else if (data.NODE_ENV === 'production' && isLocalhostOrigin(origin)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['FRONTEND_URL'],
+            message: 'FRONTEND_URL cannot contain localhost or loopback origins in production',
+          });
+        }
+      }
+    }
+
     if (data.NODE_ENV === 'test') {
       return;
     }
@@ -58,7 +119,9 @@ const envSchema = z
     }
   });
 
-export type Env = z.infer<typeof envSchema>;
+export type Env = Omit<z.infer<typeof rawEnvSchema>, 'MAX_UPLOAD_MB'> & {
+  MAX_UPLOAD_MB: number;
+};
 
 function formatZodErrors(error: z.ZodError): string {
   return error.issues
@@ -70,7 +133,7 @@ function formatZodErrors(error: z.ZodError): string {
 }
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const result = envSchema.safeParse(source);
+  const result = rawEnvSchema.safeParse(source);
 
   if (!result.success) {
     const message = [
@@ -80,7 +143,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(message);
   }
 
-  return result.data;
+  return {
+    ...result.data,
+    FRONTEND_URL: parseFrontendOrigins(result.data.FRONTEND_URL).join(','),
+    MAX_UPLOAD_MB:
+      result.data.MAX_UPLOAD_MB ?? (result.data.NODE_ENV === 'production' ? 25 : 50),
+  };
 }
 
 export const env = loadEnv();

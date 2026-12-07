@@ -13,15 +13,19 @@ import { sendSuccess } from '../utils/response.js';
 import { uuidParamSchema } from '../validators/chat.validators.js';
 import { vehicleSlugSchema } from '../validators/vehicles.validators.js';
 
-const saveGarageVehicleSchema = z.object({
-  slug: vehicleSlugSchema,
-  variantName: z.string().trim().max(80).optional(),
-  note: z.string().trim().max(500).optional(),
-});
+const saveGarageVehicleSchema = z
+  .object({
+    slug: vehicleSlugSchema,
+    variantName: z.string().trim().max(80).optional(),
+    note: z.string().trim().max(500).optional(),
+  })
+  .strict();
 
-const recordRecentSchema = z.object({
-  slug: vehicleSlugSchema,
-});
+const recordRecentSchema = z
+  .object({
+    slug: vehicleSlugSchema,
+  })
+  .strict();
 
 function requireUser(req: Request) {
   if (!req.user) {

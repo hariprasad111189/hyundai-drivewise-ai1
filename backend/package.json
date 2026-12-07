@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:verify": "tsx scripts/db-verify.ts",
+    "security:live": "tsx scripts/security-live.ts",
     "format": "prettier --write \"src/**/*.{ts,js,json}\" \"tests/**/*.{ts,js}\""
   },
   "dependencies": {

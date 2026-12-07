@@ -1,7 +1,17 @@
+import { toast } from 'sonner';
 import { supabase } from './supabase';
 
 const DEFAULT_BASE_URL = 'http://localhost:4000';
 const DEFAULT_TIMEOUT_MS = 10_000;
+const COLD_START_TIMEOUT_MS = 90_000;
+const COLD_START_TOAST_DELAY_MS = 5_000;
+const COLD_START_TOAST_ID = 'drivewise-cold-start-notice';
+
+let hasCompletedFirstRequest = false;
+
+export function resetColdStartStateForTest(): void {
+  hasCompletedFirstRequest = false;
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -53,13 +63,24 @@ async function handleUnauthorized(): Promise<void> {
   }
 }
 
-export async function apiFetch<T>(
+function isColdStartTransientError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false;
+  return (
+    error.status === 0 ||
+    error.status === 408 ||
+    error.status === 502 ||
+    error.status === 503 ||
+    error.status === 504
+  );
+}
+
+async function executeSingleFetch<T>(
   path: string,
-  options: RequestInit = {},
-  timeoutMs = DEFAULT_TIMEOUT_MS,
+  options: RequestInit,
+  effectiveTimeoutMs: number,
 ): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const timeout = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
   try {
     const token = await getAccessToken();
@@ -115,5 +136,46 @@ export async function apiFetch<T>(
     throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the API', true);
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {},
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<T> {
+  const isFirstAttemptWindow = !hasCompletedFirstRequest;
+  const effectiveTimeoutMs = isFirstAttemptWindow
+    ? Math.max(timeoutMs, COLD_START_TIMEOUT_MS)
+    : timeoutMs;
+
+  let coldStartToastShown = false;
+  const slowTimer = setTimeout(() => {
+    coldStartToastShown = true;
+    toast.info('The server is waking up (free hosting). This can take up to a minute.', {
+      id: COLD_START_TOAST_ID,
+      duration: 15_000,
+    });
+  }, COLD_START_TOAST_DELAY_MS);
+
+  try {
+    try {
+      const data = await executeSingleFetch<T>(path, options, effectiveTimeoutMs);
+      hasCompletedFirstRequest = true;
+      return data;
+    } catch (error) {
+      if (isFirstAttemptWindow && isColdStartTransientError(error)) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const retried = await executeSingleFetch<T>(path, options, effectiveTimeoutMs);
+        hasCompletedFirstRequest = true;
+        return retried;
+      }
+      throw error;
+    }
+  } finally {
+    clearTimeout(slowTimer);
+    if (coldStartToastShown) {
+      toast.dismiss(COLD_START_TOAST_ID);
+    }
   }
 }

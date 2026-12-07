@@ -68,6 +68,131 @@ function backoffMs(attempt: number): number {
   return Math.min(30_000, 1_000 * 2 ** Math.max(0, attempt - 1));
 }
 
+async function withProcessingTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new PdfProcessingError(
+              'PDF_EXTRACT_FAILED',
+              `Document processing exceeded ${Math.round(timeoutMs / 1000)}s limit`,
+              false,
+            ),
+          );
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+  }
+}
+
+async function runExtractionStage(document: {
+  id: string;
+  owner_id: string;
+  storage_path: string;
+  display_name: string;
+  vehicle_model: string | null;
+  model_year: number | null;
+  category: string;
+}) {
+  let pdfBuffer: Buffer | null = await downloadBrochurePdf(document.storage_path);
+  const extractionStarted = Date.now();
+  const rawPages = await extractPdfPages(pdfBuffer);
+  // Allow GC to reclaim raw PDF bytes before cleaning, chunking, and embedding.
+  pdfBuffer = null;
+  const extractionMs = Date.now() - extractionStarted;
+
+  await updateDocumentProcessingState(document.id, {
+    status: 'extracting',
+    progress: 40,
+  });
+
+  const cleaned = cleanPages(
+    rawPages.map((page) => ({ pageNumber: page.pageNumber, text: page.text })),
+  );
+
+  await updateDocumentProcessingState(document.id, {
+    status: 'processing',
+    progress: 55,
+  });
+
+  const detected = detectMetadata(
+    cleaned.map((page) => ({ pageNumber: page.pageNumber, text: page.cleanedText })),
+  );
+  const variantTokens = detected.variants.map((v) => v.value);
+
+  const chunkingStarted = Date.now();
+  const chunks = chunkPages(
+    cleaned.map((page) => ({
+      pageNumber: page.pageNumber,
+      text: page.cleanedText,
+      isEmpty: page.isEmpty,
+    })),
+    {
+      displayName: document.display_name,
+      vehicleModel: document.vehicle_model,
+      modelYear: document.model_year,
+      category: document.category,
+    },
+    {
+      chunkSize: env.CHUNK_SIZE,
+      chunkOverlap: env.CHUNK_OVERLAP,
+      variantTokens,
+    },
+  );
+  const chunkingMs = Date.now() - chunkingStarted;
+
+  // Idempotent replace of prior extraction output.
+  await deletePagesAndChunks(document.id);
+  await insertDocumentPages(
+    document.id,
+    cleaned.map((page) => ({
+      pageNumber: page.pageNumber,
+      text: page.cleanedText,
+      charCount: page.charCount,
+      isEmpty: page.isEmpty,
+    })),
+  );
+
+  await insertDocumentChunks(document.id, document.owner_id, chunks, {
+    vehicleModel: document.vehicle_model,
+    modelYear: document.model_year,
+  });
+
+  const emptyPages = cleaned.filter((page) => page.isEmpty).length;
+  const emptyRatio = cleaned.length > 0 ? emptyPages / cleaned.length : 0;
+  const avgChunkChars =
+    chunks.length > 0
+      ? Math.round(chunks.reduce((sum, c) => sum + c.content.length, 0) / chunks.length)
+      : 0;
+  const warnings: string[] = [];
+  if (emptyRatio > 0.4) {
+    warnings.push('ocr_recommended');
+  }
+
+  return {
+    cleanedCount: cleaned.length,
+    chunkCount: chunks.length,
+    extractionMetrics: {
+      pages: cleaned.length,
+      empty_pages: emptyPages,
+      empty_page_ratio: Number(emptyRatio.toFixed(3)),
+      chunk_count: chunks.length,
+      avg_chunk_chars: avgChunkChars,
+      extraction_ms: extractionMs,
+      chunking_ms: chunkingMs,
+      detected_metadata: detected,
+      warnings,
+    },
+  };
+}
+
 async function processJob(job: ProcessingJobRow): Promise<void> {
   const started = Date.now();
   const document = await findDocumentById(job.document_id);
@@ -87,161 +212,84 @@ async function processJob(job: ProcessingJobRow): Promise<void> {
   };
 
   try {
-    if (!chunkStageCompleted) {
-      await updateDocumentProcessingState(document.id, {
-        status: 'extracting',
-        progress: 10,
-        error_message: null,
-      });
+    await withProcessingTimeout(
+      (async () => {
+        if (!chunkStageCompleted) {
+          await updateDocumentProcessingState(document.id, {
+            status: 'extracting',
+            progress: 10,
+            error_message: null,
+          });
 
-      const pdfBuffer = await downloadBrochurePdf(document.storage_path);
-      const extractionStarted = Date.now();
-      const rawPages = await extractPdfPages(pdfBuffer);
-      const extractionMs = Date.now() - extractionStarted;
+          const stageResult = await runExtractionStage(document);
+          expectedChunkCount = stageResult.chunkCount;
+          extractionMetrics = stageResult.extractionMetrics;
 
-      await updateDocumentProcessingState(document.id, {
-        status: 'extracting',
-        progress: 40,
-      });
+          await updateDocumentProcessingState(document.id, {
+            status: 'chunked',
+            progress: 60,
+            page_count: stageResult.cleanedCount,
+            chunk_count: stageResult.chunkCount,
+            error_message: null,
+          });
+          chunkStageCompleted = true;
+        }
 
-      const cleaned = cleanPages(
-        rawPages.map((page) => ({ pageNumber: page.pageNumber, text: page.text })),
-      );
+        await updateDocumentProcessingState(document.id, {
+          status: 'generating_embeddings',
+          progress: 60,
+          error_message: null,
+        });
 
-      await updateDocumentProcessingState(document.id, {
-        status: 'processing',
-        progress: 55,
-      });
+        const embeddingMetrics = await embedChunksForDocument(document.id, job.id, {
+          startProgress: 60,
+          endProgress: 95,
+        });
 
-      const detected = detectMetadata(
-        cleaned.map((page) => ({ pageNumber: page.pageNumber, text: page.cleanedText })),
-      );
-      const variantTokens = detected.variants.map((v) => v.value);
+        await updateDocumentProcessingState(document.id, {
+          status: 'indexing',
+          progress: 95,
+        });
 
-      const chunkingStarted = Date.now();
-      const chunks = chunkPages(
-        cleaned.map((page) => ({
-          pageNumber: page.pageNumber,
-          text: page.cleanedText,
-          isEmpty: page.isEmpty,
-        })),
-        {
-          displayName: document.display_name,
-          vehicleModel: document.vehicle_model,
-          modelYear: document.model_year,
-          category: document.category,
-        },
-        {
-          chunkSize: env.CHUNK_SIZE,
-          chunkOverlap: env.CHUNK_OVERLAP,
-          variantTokens,
-        },
-      );
-      const chunkingMs = Date.now() - chunkingStarted;
+        const verification = await verifyDocumentEmbeddings(document.id);
+        if (
+          verification.embedded_chunks !== verification.total_chunks ||
+          (expectedChunkCount > 0 && verification.embedded_chunks !== expectedChunkCount)
+        ) {
+          throw new Error(
+            `Embedding verification mismatch: ${verification.embedded_chunks}/${verification.total_chunks} embedded`,
+          );
+        }
 
-      // Idempotent replace of prior extraction output.
-      await deletePagesAndChunks(document.id);
-      await insertDocumentPages(
-        document.id,
-        cleaned.map((page) => ({
-          pageNumber: page.pageNumber,
-          text: page.cleanedText,
-          charCount: page.charCount,
-          isEmpty: page.isEmpty,
-        })),
-      );
+        const metrics = {
+          ...extractionMetrics,
+          ...embeddingMetrics,
+          total_ms: Date.now() - started,
+        };
 
-      await insertDocumentChunks(document.id, document.owner_id, chunks, {
-        vehicleModel: document.vehicle_model,
-        modelYear: document.model_year,
-      });
+        await updateDocumentProcessingState(document.id, {
+          status: 'completed',
+          progress: 100,
+          error_message: null,
+        });
 
-      const emptyPages = cleaned.filter((page) => page.isEmpty).length;
-      const emptyRatio = cleaned.length > 0 ? emptyPages / cleaned.length : 0;
-      const avgChunkChars =
-        chunks.length > 0
-          ? Math.round(chunks.reduce((sum, c) => sum + c.content.length, 0) / chunks.length)
-          : 0;
-      const warnings: string[] = [];
-      if (emptyRatio > 0.4) {
-        warnings.push('ocr_recommended');
-      }
+        await finishProcessingJob(job.id, {
+          status: 'completed',
+          metrics,
+        });
 
-      expectedChunkCount = chunks.length;
-      extractionMetrics = {
-        pages: cleaned.length,
-        empty_pages: emptyPages,
-        empty_page_ratio: Number(emptyRatio.toFixed(3)),
-        chunk_count: chunks.length,
-        avg_chunk_chars: avgChunkChars,
-        extraction_ms: extractionMs,
-        chunking_ms: chunkingMs,
-        detected_metadata: detected,
-        warnings,
-      };
-
-      await updateDocumentProcessingState(document.id, {
-        status: 'chunked',
-        progress: 60,
-        page_count: cleaned.length,
-        chunk_count: chunks.length,
-        error_message: null,
-      });
-      chunkStageCompleted = true;
-    }
-
-    await updateDocumentProcessingState(document.id, {
-      status: 'generating_embeddings',
-      progress: 60,
-      error_message: null,
-    });
-
-    const embeddingMetrics = await embedChunksForDocument(document.id, job.id, {
-      startProgress: 60,
-      endProgress: 95,
-    });
-
-    await updateDocumentProcessingState(document.id, {
-      status: 'indexing',
-      progress: 95,
-    });
-
-    const verification = await verifyDocumentEmbeddings(document.id);
-    if (
-      verification.embedded_chunks !== verification.total_chunks ||
-      (expectedChunkCount > 0 && verification.embedded_chunks !== expectedChunkCount)
-    ) {
-      throw new Error(
-        `Embedding verification mismatch: ${verification.embedded_chunks}/${verification.total_chunks} embedded`,
-      );
-    }
-
-    const metrics = {
-      ...extractionMetrics,
-      ...embeddingMetrics,
-      total_ms: Date.now() - started,
-    };
-
-    await updateDocumentProcessingState(document.id, {
-      status: 'completed',
-      progress: 100,
-      error_message: null,
-    });
-
-    await finishProcessingJob(job.id, {
-      status: 'completed',
-      metrics,
-    });
-
-    logger.info(
-      {
-        documentId: document.id,
-        jobId: job.id,
-        embeddedChunks: embeddingMetrics.embedded_chunks,
-        reusedEmbeddings: embeddingMetrics.reused_embeddings,
-        model: embeddingMetrics.embedding_model,
-      },
-      'Document processing and embedding completed',
+        logger.info(
+          {
+            documentId: document.id,
+            jobId: job.id,
+            embeddedChunks: embeddingMetrics.embedded_chunks,
+            reusedEmbeddings: embeddingMetrics.reused_embeddings,
+            model: embeddingMetrics.embedding_model,
+          },
+          'Document processing and embedding completed',
+        );
+      })(),
+      env.DOCUMENT_PROCESSING_TIMEOUT_MS,
     );
   } catch (error) {
     const permanent =

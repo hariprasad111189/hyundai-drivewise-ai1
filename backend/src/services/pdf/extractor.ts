@@ -7,6 +7,7 @@
  */
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { env } from '../../config/env.js';
 import { PdfProcessingError } from './errors.js';
 
 export type ExtractedPage = {
@@ -119,13 +120,18 @@ function rebuildReadingOrder(items: TextItem[]): string {
   return lineTexts.join('\n').trimEnd();
 }
 
-export async function extractPdfPages(buffer: Buffer): Promise<ExtractedPage[]> {
+export async function extractPdfPages(
+  buffer: Buffer,
+  options?: { maxPages?: number },
+): Promise<ExtractedPage[]> {
   if (!buffer || buffer.length < 5 || buffer.subarray(0, 5).toString('utf8') !== '%PDF-') {
     throw new PdfProcessingError(
       'PDF_CORRUPTED',
       'The uploaded file is not a readable PDF (corrupted or invalid header).',
     );
   }
+
+  const maxPages = options?.maxPages ?? env.MAX_PDF_PAGES;
 
   // Dynamic import keeps the legacy Node build out of the critical startup path.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -138,6 +144,8 @@ export async function extractPdfPages(buffer: Buffer): Promise<ExtractedPage[]> 
       loadingTask = pdfjs.getDocument({
         data: new Uint8Array(buffer),
         useSystemFonts: true,
+        disableFontFace: true,
+        enableXfa: false,
         standardFontDataUrl: resolveStandardFontDataUrl(),
         // Password-protected docs throw; we map below.
         password: '',
@@ -159,6 +167,13 @@ export async function extractPdfPages(buffer: Buffer): Promise<ExtractedPage[]> 
 
     if (pdf.numPages < 1) {
       throw new PdfProcessingError('PDF_ZERO_PAGES', 'This PDF has zero pages.');
+    }
+
+    if (pdf.numPages > maxPages) {
+      throw new PdfProcessingError(
+        'PDF_TOO_MANY_PAGES',
+        `This PDF has ${pdf.numPages} pages, exceeding the maximum allowed limit of ${maxPages} pages.`,
+      );
     }
 
     const pages: ExtractedPage[] = [];

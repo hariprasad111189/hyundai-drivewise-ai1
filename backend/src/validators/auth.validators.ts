@@ -10,4 +10,13 @@ export const updateProfileSchema = z
   })
   .strict();
 
+export const deleteAccountSchema = z
+  .object({
+    confirm: z.literal('DELETE', {
+      errorMap: () => ({ message: 'Type DELETE to confirm account deletion' }),
+    }),
+  })
+  .strict();
+
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;

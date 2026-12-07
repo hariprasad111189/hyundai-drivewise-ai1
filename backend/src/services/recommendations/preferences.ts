@@ -39,43 +39,47 @@ export const SCORING_CRITERIA = [
 
 export type ScoringCriterion = (typeof SCORING_CRITERIA)[number];
 
-export const preferencesSchema = z.object({
-  budgetMaxLakh: z
-    .number({ invalid_type_error: 'Budget must be a number in Lakhs' })
-    .positive('Budget must be greater than 0')
-    .max(200, 'Budget seems unrealistically high')
-    .optional(),
-  familySize: z
-    .number({ invalid_type_error: 'Family size must be a whole number' })
-    .int('Family size must be a whole number')
-    .min(1, 'Family size must be at least 1')
-    .max(9, 'Family size must be at most 9'),
-  bodyStyle: z.enum(BODY_STYLE_OPTIONS).optional().default('any'),
-  dailyKm: z
-    .number({ invalid_type_error: 'Daily km must be a number' })
-    .positive('Daily distance must be positive')
-    .max(1000, 'Daily distance cannot exceed 1000 km')
-    .optional(),
-  usage: z.enum(USAGE_OPTIONS).optional().default('mixed'),
-  fuelPreference: z.enum(FUEL_PREFERENCE_OPTIONS).optional().default('any'),
-  transmissionPreference: z.enum(TRANSMISSION_PREFERENCE_OPTIONS).optional().default('any'),
-  priorities: z
-    .array(z.enum(PRIORITY_KEYS))
-    .max(3, 'Select at most 3 priorities')
-    .refine((arr) => new Set(arr).size === arr.length, 'Priorities must be distinct')
-    .default([]),
-});
+export const preferencesSchema = z
+  .object({
+    budgetMaxLakh: z
+      .number({ invalid_type_error: 'Budget must be a number in Lakhs' })
+      .positive('Budget must be greater than 0')
+      .max(200, 'Budget seems unrealistically high')
+      .optional(),
+    familySize: z
+      .number({ invalid_type_error: 'Family size must be a whole number' })
+      .int('Family size must be a whole number')
+      .min(1, 'Family size must be at least 1')
+      .max(9, 'Family size must be at most 9'),
+    bodyStyle: z.enum(BODY_STYLE_OPTIONS).optional().default('any'),
+    dailyKm: z
+      .number({ invalid_type_error: 'Daily km must be a number' })
+      .positive('Daily distance must be positive')
+      .max(1000, 'Daily distance cannot exceed 1000 km')
+      .optional(),
+    usage: z.enum(USAGE_OPTIONS).optional().default('mixed'),
+    fuelPreference: z.enum(FUEL_PREFERENCE_OPTIONS).optional().default('any'),
+    transmissionPreference: z.enum(TRANSMISSION_PREFERENCE_OPTIONS).optional().default('any'),
+    priorities: z
+      .array(z.enum(PRIORITY_KEYS))
+      .max(3, 'Select at most 3 priorities')
+      .refine((arr) => new Set(arr).size === arr.length, 'Priorities must be distinct')
+      .default([]),
+  })
+  .strict();
 
 export type CustomerPreferences = z.infer<typeof preferencesSchema>;
 
-export const recommendationRequestSchema = z.object({
-  candidates: z
-    .array(vehicleSlugSchema)
-    .min(2, 'Select at least 2 candidate vehicles')
-    .max(4, 'Select at most 4 candidate vehicles')
-    .refine((arr) => new Set(arr).size === arr.length, 'Candidate vehicles must be distinct'),
-  preferences: preferencesSchema,
-});
+export const recommendationRequestSchema = z
+  .object({
+    candidates: z
+      .array(vehicleSlugSchema)
+      .min(2, 'Select at least 2 candidate vehicles')
+      .max(4, 'Select at most 4 candidate vehicles')
+      .refine((arr) => new Set(arr).size === arr.length, 'Candidate vehicles must be distinct'),
+    preferences: preferencesSchema,
+  })
+  .strict();
 
 export type RecommendationRequest = {
   candidates: KnownVehicleModel[];
