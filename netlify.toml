@@ -1,0 +1,23 @@
+[build]
+  command = "npm --workspace frontend run build"
+  publish = "frontend/dist"
+
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "PORT,GEMINI_CHAT_MODEL,GEMINI_EMBEDDING_MODEL,VITE_API_BASE_URL,FRONTEND_URL,VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY,CHUNK_OVERLAP,CHUNK_SIZE,EMBEDDING_DIMENSIONS,MAX_UPLOAD_MB,RETRIEVAL_TOP_K,SIMILARITY_THRESHOLD,NODE_ENV"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
