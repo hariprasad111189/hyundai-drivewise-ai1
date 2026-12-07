@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ApiError } from '@/services/api';
 import { fetchHealth } from '@/services/health';
 
@@ -11,6 +12,7 @@ function formatUptime(seconds: number): string {
 }
 
 export function StatusPage() {
+  useDocumentTitle('API Status');
   const { data, error, isLoading, isFetching, refetch, isError } = useQuery({
     queryKey: ['health'],
     queryFn: fetchHealth,

@@ -14,7 +14,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { StatCard } from '@/components/ui/StatCard';
 import { formatBytes } from '@/features/documents/statusStyles';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import {
   fetchAnalyticsDashboard,
   fetchAnalyticsDocuments,
@@ -23,17 +28,8 @@ import {
 
 const PIE_COLORS = ['#10b981', '#0ea5e9', '#f43f5e', '#94a3b8'];
 
-function KpiCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-      <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">{label}</p>
-      <p className="mt-1.5 text-2xl font-bold text-slate-900">{value}</p>
-      {sub ? <p className="mt-0.5 text-[11px] text-slate-500">{sub}</p> : null}
-    </div>
-  );
-}
-
 export function AnalyticsPage() {
+  useDocumentTitle('RAG Analytics');
   const [windowDays, setWindowDays] = useState<7 | 30>(7);
 
   const dashQuery = useQuery({
@@ -73,80 +69,71 @@ export function AnalyticsPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">RAG Analytics</h1>
-          <p className="text-sm text-slate-600">
-            Real-time metrics computed strictly from your indexed brochures, chunks, and AI
-            request telemetry.
-          </p>
-        </div>
+      <PageHeader
+        title="RAG Analytics"
+        description="Real-time metrics computed strictly from your indexed brochures, chunks, and AI request telemetry."
+        actions={
+          <div className="inline-flex rounded-lg border border-border bg-card p-1">
+            {([7, 30] as const).map((days) => (
+              <button
+                key={days}
+                type="button"
+                onClick={() => setWindowDays(days)}
+                className={`min-h-8 rounded-md px-3 py-1 text-xs font-semibold ${
+                  windowDays === days
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                Last {days} days
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-        <div className="inline-flex rounded-lg border border-slate-300 bg-white p-1">
-          {([7, 30] as const).map((days) => (
-            <button
-              key={days}
-              type="button"
-              onClick={() => setWindowDays(days)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-                windowDays === days
-                  ? 'bg-sky-600 text-white'
-                  : 'text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Last {days} days
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-200/70" />
-          ))}
-        </div>
-      ) : null}
+      {isLoading ? <LoadingSkeleton variant="cards" count={8} label="Loading analytics metrics" /> : null}
 
       {errorObj ? (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-          {errorObj instanceof Error ? errorObj.message : 'Unable to load analytics'}
-        </div>
+        <ErrorState
+          title="Unable to load analytics"
+          message={errorObj instanceof Error ? errorObj.message : 'Unable to load analytics'}
+        />
       ) : null}
 
       {dash && docs && ret ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KpiCard label="Documents" value={String(dash.totals.documents)} />
-            <KpiCard
+            <StatCard label="Documents" value={String(dash.totals.documents)} />
+            <StatCard
               label="Completed / Failed"
               value={`${dash.totals.completed} / ${dash.totals.failed}`}
               sub={`${dash.totals.processing} processing`}
             />
-            <KpiCard
+            <StatCard
               label="Pages & Chunks"
               value={`${dash.extractedPages} / ${dash.indexedChunks}`}
               sub={`${dash.embeddedChunks} embedded`}
             />
-            <KpiCard
+            <StatCard
               label="Embedded Coverage"
               value={overallEmbeddedPct}
               sub={formatBytes(dash.storageBytes)}
             />
-            <KpiCard
+            <StatCard
               label={`AI Requests (${windowDays}d)`}
               value={String(ret.totalRequests)}
               sub={`${ret.successRate}% success`}
             />
-            <KpiCard
+            <StatCard
               label="Avg / P95 Latency"
               value={`${ret.avgLatencyMs} / ${ret.p95LatencyMs} ms`}
             />
-            <KpiCard
+            <StatCard
               label="Avg Retrieved / Sim"
               value={`${ret.avgRetrievedCount} / ${(ret.avgTopSimilarity * 100).toFixed(0)}%`}
             />
-            <KpiCard
+            <StatCard
               label="Low-Confidence Answers"
               value={String(ret.lowConfidenceCount)}
               sub="Partial + Not found"
@@ -155,7 +142,7 @@ export function AnalyticsPage() {
 
           <div
             role="note"
-            className="rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-xs text-sky-950"
+            className="rounded-xl border border-sky-200 bg-accent/60 px-4 py-3 text-xs text-accent-foreground dark:border-sky-500/30"
           >
             <strong>How to read evidence status:</strong>{' '}
             <em>Documented</em> means retrieved brochure chunks supported the answer with verified
@@ -165,8 +152,8 @@ export function AnalyticsPage() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">Documents by status</h2>
+            <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+              <h2 className="mb-3 text-sm font-semibold text-foreground">Documents by status</h2>
               {docs.documentsByStatus.length === 0 ? (
                 <p className="py-12 text-center text-xs text-slate-500">No documents uploaded yet.</p>
               ) : (
@@ -184,8 +171,8 @@ export function AnalyticsPage() {
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">Chunks by vehicle model</h2>
+            <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+              <h2 className="mb-3 text-sm font-semibold text-foreground">Chunks by vehicle model</h2>
               {docs.chunksPerModel.length === 0 ? (
                 <p className="py-12 text-center text-xs text-slate-500">No indexed chunks yet.</p>
               ) : (
@@ -204,8 +191,8 @@ export function AnalyticsPage() {
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">
+            <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+              <h2 className="mb-3 text-sm font-semibold text-foreground">
                 AI requests per day ({windowDays}d)
               </h2>
               {ret.requestsPerDay.length === 0 ? (
@@ -226,8 +213,8 @@ export function AnalyticsPage() {
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">
+            <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+              <h2 className="mb-3 text-sm font-semibold text-foreground">
                 Evidence-status distribution
               </h2>
               {evidenceData.length === 0 ? (
@@ -256,14 +243,14 @@ export function AnalyticsPage() {
           </div>
 
           {/* Per-document table */}
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <h2 className="mb-3 text-sm font-semibold text-slate-900">Per-document metrics</h2>
+          <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
+            <h2 className="mb-3 text-sm font-semibold text-foreground">Per-document metrics</h2>
             {docs.documents.length === 0 ? (
-              <p className="text-xs text-slate-500">No documents to display.</p>
+              <p className="text-xs text-muted-foreground">No documents to display.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-xs">
-                  <thead className="bg-slate-50 text-left font-semibold text-slate-600 uppercase">
+                <table className="min-w-full divide-y divide-border text-xs">
+                  <thead className="bg-muted/60 text-left font-semibold text-muted-foreground uppercase">
                     <tr>
                       <th className="px-3 py-2">Document</th>
                       <th className="px-3 py-2">Model</th>
@@ -275,11 +262,11 @@ export function AnalyticsPage() {
                       <th className="px-3 py-2">Processing time</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border/70">
                     {docs.documents.map((doc) => (
-                      <tr key={doc.id}>
-                        <td className="px-3 py-2 font-medium text-slate-900">{doc.displayName}</td>
-                        <td className="px-3 py-2 capitalize text-slate-600">
+                      <tr key={doc.id} className="even:bg-muted/20">
+                        <td className="px-3 py-2 font-medium text-foreground">{doc.displayName}</td>
+                        <td className="px-3 py-2 capitalize text-muted-foreground">
                           {doc.vehicleModel ?? '—'}
                         </td>
                         <td className="px-3 py-2">{doc.status}</td>

@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { CitationPreviewModal } from '@/features/chatbot/CitationPreviewModal';
 import { MarkdownMessage } from '@/features/chatbot/MarkdownMessage';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import type { CitationItem } from '@/services/chat-api';
 import {
   CATEGORY_TABS,
@@ -32,6 +34,7 @@ const DEFAULT_COMPARE_CATEGORIES: VehicleCategoryKey[] = [
 type RowFilter = 'all' | 'differences' | 'common' | 'missing';
 
 export function ComparePage() {
+  useDocumentTitle('Comparison Studio');
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'variants' ? 'variants' : 'vehicles';
@@ -279,48 +282,47 @@ export function ComparePage() {
         </div>
       ) : null}
 
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Comparison Studio
-          </h1>
-          <p className="text-sm text-slate-600">
-            Side-by-side brochure comparisons with variant scoping, saved snapshots, PDF export, and
-            source citations.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowSavedList((v) => !v)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Saved comparisons ({savedComparisons.length})
-          </button>
-
-          <div className="inline-flex rounded-lg border border-slate-300 bg-white p-1">
+      <PageHeader
+        className="no-print"
+        title="Comparison Studio"
+        description="Side-by-side brochure comparisons with variant scoping, saved snapshots, PDF export, and source citations."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setSubTab('vehicles')}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-                subTab === 'vehicles' ? 'bg-sky-600 text-white' : 'text-slate-700 hover:bg-slate-50'
-              }`}
+              onClick={() => setShowSavedList((v) => !v)}
+              className="min-h-10 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
             >
-              Compare vehicles
+              Saved comparisons ({savedComparisons.length})
             </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('variants')}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-                subTab === 'variants' ? 'bg-sky-600 text-white' : 'text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Compare variants
-            </button>
+
+            <div className="inline-flex rounded-lg border border-border bg-card p-1">
+              <button
+                type="button"
+                onClick={() => setSubTab('vehicles')}
+                className={`min-h-8 rounded-md px-3 py-1 text-xs font-semibold ${
+                  subTab === 'vehicles'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                Compare vehicles
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('variants')}
+                className={`min-h-8 rounded-md px-3 py-1 text-xs font-semibold ${
+                  subTab === 'variants'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                Compare variants
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {showSavedList ? (
         <div className="no-print rounded-xl border border-slate-200 bg-white p-4 shadow-xs">

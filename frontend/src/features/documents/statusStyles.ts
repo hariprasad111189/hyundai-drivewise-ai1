@@ -25,15 +25,15 @@ export const STATUS_STAGE_TEXT: Record<DocumentStatus, string> = {
 };
 
 export const STATUS_BADGE_CLASS: Record<DocumentStatus, string> = {
-  uploaded: 'bg-slate-100 text-slate-700',
-  pending: 'bg-amber-100 text-amber-800',
-  processing: 'bg-sky-100 text-sky-800',
-  extracting: 'bg-indigo-100 text-indigo-800',
-  chunked: 'bg-teal-100 text-teal-800',
-  generating_embeddings: 'bg-violet-100 text-violet-800',
-  indexing: 'bg-cyan-100 text-cyan-800',
-  completed: 'bg-emerald-100 text-emerald-800',
-  failed: 'bg-rose-100 text-rose-800',
+  uploaded: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+  pending: 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200',
+  processing: 'bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200',
+  extracting: 'bg-indigo-100 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-200',
+  chunked: 'bg-teal-100 text-teal-900 dark:bg-teal-500/20 dark:text-teal-200',
+  generating_embeddings: 'bg-violet-100 text-violet-900 dark:bg-violet-500/20 dark:text-violet-200',
+  indexing: 'bg-cyan-100 text-cyan-900 dark:bg-cyan-500/20 dark:text-cyan-200',
+  completed: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200',
+  failed: 'bg-rose-100 text-rose-900 dark:bg-rose-500/20 dark:text-rose-200',
 };
 
 export function isNonTerminalStatus(status: DocumentStatus): boolean {

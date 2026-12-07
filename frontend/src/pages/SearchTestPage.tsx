@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ApiError } from '@/services/api';
 import {
   runSearchTest,
@@ -23,6 +24,7 @@ function similarityBarClass(score: number): string {
 }
 
 export function SearchTestPage() {
+  useDocumentTitle('Search Test');
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<SearchTestMode>('vector');
   const [topK, setTopK] = useState(5);

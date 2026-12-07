@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import {
   deleteConversation,
   listConversations,
@@ -10,6 +16,7 @@ import {
 } from '@/services/chat-api';
 
 export function HistoryPage() {
+  useDocumentTitle('Conversation History');
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -57,22 +64,18 @@ export function HistoryPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Conversation History
-          </h1>
-          <p className="text-sm text-slate-600">
-            Search, open, rename, or delete your AI Consultant conversations.
-          </p>
-        </div>
-        <Link
-          to="/chat"
-          className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-medium text-white hover:bg-sky-500"
-        >
-          + New conversation
-        </Link>
-      </div>
+      <PageHeader
+        title="Conversation History"
+        description="Search, open, rename, or delete your AI Consultant conversations."
+        actions={
+          <Link
+            to="/chat"
+            className="inline-flex min-h-10 items-center rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+          >
+            + New conversation
+          </Link>
+        }
+      />
 
       <form
         onSubmit={(e) => {
@@ -84,44 +87,46 @@ export function HistoryPage() {
       >
         <input
           type="search"
+          aria-label="Search conversations by title"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Search conversations by title..."
-          className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="min-h-10 flex-1 rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
         />
         <button
           type="submit"
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="min-h-10 rounded-lg border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted"
         >
           Search
         </button>
       </form>
 
       {historyQuery.isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-200/70" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="table" count={4} label="Loading conversation history" />
       ) : null}
 
       {historyQuery.isError ? (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-          {historyQuery.error instanceof Error ? historyQuery.error.message : 'Unable to load history'}
-        </div>
+        <ErrorState
+          title="Unable to load history"
+          message={historyQuery.error instanceof Error ? historyQuery.error.message : 'Unable to load history'}
+          onRetry={() => void historyQuery.refetch()}
+        />
       ) : null}
 
       {!historyQuery.isLoading && !historyQuery.isError ? (
         items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
-            No conversations found.
-          </div>
+          <EmptyState
+            title="No conversations found"
+            description="Start a new AI Consultant session or adjust your search filter."
+            actionLabel="Open AI Consultant"
+            actionTo="/chat"
+          />
         ) : (
           <div className="space-y-2">
             {items.map((conv) => (
               <div
                 key={conv.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-xs"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-xs shadow-xs"
               >
                 <div className="min-w-0 flex-1">
                   {renamingId === conv.id ? (
@@ -130,24 +135,25 @@ export function HistoryPage() {
                         e.preventDefault();
                         void handleRename(conv.id);
                       }}
-                      className="flex gap-2"
+                      className="flex flex-wrap gap-2"
                     >
                       <input
                         value={renameTitle}
                         onChange={(e) => setRenameTitle(e.target.value)}
-                        className="flex-1 rounded border border-slate-300 px-2 py-1 text-xs"
+                        aria-label="Rename conversation title"
+                        className="min-h-9 flex-1 rounded border border-input bg-background px-2.5 py-1 text-xs text-foreground"
                         autoFocus
                       />
                       <button
                         type="submit"
-                        className="rounded bg-sky-600 px-2.5 py-1 text-white"
+                        className="min-h-9 rounded bg-primary px-3 py-1 font-semibold text-primary-foreground"
                       >
                         Save
                       </button>
                       <button
                         type="button"
                         onClick={() => setRenamingId(null)}
-                        className="rounded border border-slate-300 px-2.5 py-1 text-slate-600"
+                        className="min-h-9 rounded border border-border px-3 py-1 text-muted-foreground hover:bg-muted"
                       >
                         Cancel
                       </button>
@@ -156,11 +162,11 @@ export function HistoryPage() {
                     <>
                       <Link
                         to={`/chat/${conv.id}`}
-                        className="block truncate text-sm font-semibold text-slate-900 hover:text-sky-700"
+                        className="block truncate text-sm font-semibold text-foreground hover:text-primary"
                       >
                         {conv.title}
                       </Link>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
                         {conv.message_count ?? 0} messages · Updated{' '}
                         {new Date(conv.updated_at).toLocaleString()}
                       </p>
@@ -171,7 +177,7 @@ export function HistoryPage() {
                 <div className="flex shrink-0 gap-2">
                   <Link
                     to={`/chat/${conv.id}`}
-                    className="rounded-md border border-sky-300 bg-sky-50 px-2.5 py-1 font-medium text-sky-800 hover:bg-sky-100"
+                    className="inline-flex min-h-9 items-center rounded-md border border-sky-300 bg-accent px-3 py-1 font-semibold text-accent-foreground hover:opacity-90"
                   >
                     Open
                   </Link>
@@ -181,14 +187,14 @@ export function HistoryPage() {
                       setRenamingId(conv.id);
                       setRenameTitle(conv.title);
                     }}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+                    className="min-h-9 rounded-md border border-border bg-card px-3 py-1 font-medium text-foreground hover:bg-muted"
                   >
                     Rename
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(conv)}
-                    className="rounded-md border border-rose-200 bg-white px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-50"
+                    className="min-h-9 rounded-md border border-rose-300 bg-card px-3 py-1 font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-950/40"
                   >
                     Delete
                   </button>
@@ -199,7 +205,7 @@ export function HistoryPage() {
         )
       ) : null}
 
-      <div className="flex items-center justify-between text-xs text-slate-600">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>
           Page {page} of {totalPages} ({total} total)
         </span>
@@ -208,7 +214,7 @@ export function HistoryPage() {
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded border border-slate-300 bg-white px-3 py-1 disabled:opacity-40"
+            className="min-h-9 rounded border border-border bg-card px-3 py-1 text-foreground disabled:opacity-40"
           >
             Previous
           </button>
@@ -216,39 +222,25 @@ export function HistoryPage() {
             type="button"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="rounded border border-slate-300 bg-white px-3 py-1 disabled:opacity-40"
+            className="min-h-9 rounded border border-border bg-card px-3 py-1 text-foreground disabled:opacity-40"
           >
             Next
           </button>
         </div>
       </div>
 
-      {confirmDelete ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
-            <h2 className="text-sm font-semibold text-slate-900">Delete conversation?</h2>
-            <p className="mt-1 text-xs text-slate-600">
-              Permanently delete <strong>{confirmDelete.title}</strong> and its messages?
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="rounded border border-slate-300 px-3 py-1.5 text-xs text-slate-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDelete()}
-                className="rounded bg-rose-600 px-3 py-1.5 text-xs font-medium text-white"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title="Delete conversation?"
+        description={
+          confirmDelete
+            ? `Permanently delete "${confirmDelete.title}" and all its messages?`
+            : ''
+        }
+        confirmLabel="Delete"
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }

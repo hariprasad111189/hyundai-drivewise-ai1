@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SectionCard } from '@/components/ui/SectionCard';
 import { useAuth } from '@/features/authentication/AuthProvider';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { updateProfileName } from '@/services/auth-api';
 
 const schema = z.object({
@@ -13,6 +16,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 export function ProfilePage() {
+  useDocumentTitle('Profile');
   const { profile, refreshProfile, signOut } = useAuth();
   const navigate = useNavigate();
   const [message, setMessage] = useState<string | null>(null);
@@ -50,56 +54,57 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Profile</h1>
-        <p className="mt-1 text-sm text-slate-600">Manage your DriveWise account details.</p>
-      </div>
+      <PageHeader title="Profile" description="Manage your DriveWise account details." />
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <SectionCard>
         <dl className="space-y-3 text-sm">
           <div>
-            <dt className="text-slate-500">Email</dt>
-            <dd className="font-medium text-slate-900">{profile?.email ?? '—'}</dd>
+            <dt className="text-xs text-muted-foreground">Email</dt>
+            <dd className="font-medium text-foreground">{profile?.email ?? '—'}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">Role</dt>
-            <dd className="font-medium text-slate-900 capitalize">{profile?.role ?? 'user'}</dd>
+            <dt className="text-xs text-muted-foreground">Role</dt>
+            <dd className="font-medium text-foreground capitalize">{profile?.role ?? 'user'}</dd>
           </div>
         </dl>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
           <div className="space-y-1.5">
-            <label htmlFor="full_name" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="full_name" className="block text-sm font-medium text-foreground">
               Full name
             </label>
             <input
               id="full_name"
               type="text"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30"
+              className="min-h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
               {...register('full_name')}
             />
             {errors.full_name ? (
-              <p className="text-xs text-rose-600">{errors.full_name.message}</p>
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {errors.full_name.message}
+              </p>
             ) : null}
           </div>
 
-          {error ? <p className="text-sm text-rose-600">{error}</p> : null}
-          {message ? <p className="text-sm text-emerald-600">{message}</p> : null}
+          {error ? <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p> : null}
+          {message ? (
+            <p className="text-sm text-emerald-600 dark:text-emerald-400">{message}</p>
+          ) : null}
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-60"
+            className="min-h-10 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {isSubmitting ? 'Saving…' : 'Save changes'}
           </button>
         </form>
-      </div>
+      </SectionCard>
 
       <button
         type="button"
         onClick={() => void handleLogout()}
-        className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-100"
+        className="min-h-10 rounded-lg border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-800 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-900/40"
       >
         Log out
       </button>

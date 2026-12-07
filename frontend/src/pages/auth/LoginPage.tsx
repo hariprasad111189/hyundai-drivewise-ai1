@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { AuthLayout } from '@/features/authentication/AuthLayout';
 import { PasswordField } from '@/features/authentication/PasswordField';
 import { passwordSchema } from '@/features/authentication/password';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { supabase } from '@/services/supabase';
 
 const loginSchema = z.object({
@@ -16,6 +17,7 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
+  useDocumentTitle('Sign in');
   const navigate = useNavigate();
   const location = useLocation();
   const [formError, setFormError] = useState<string | null>(null);

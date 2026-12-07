@@ -15,6 +15,8 @@
     "lint": "npm run lint -w backend && npm run lint -w frontend",
     "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
     "test": "npm run test -w backend && npm run test -w frontend",
+    "test:responsive": "npm run test:responsive -w frontend",
+    "screenshots": "npm run screenshots -w frontend",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\""
   },
   "devDependencies": {

@@ -4,7 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { RecommendationResultsView } from '@/features/recommendations/RecommendationResultsView';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ApiError } from '@/services/api';
 import {
   createRecommendation,
@@ -77,6 +79,7 @@ function optionalPositiveNumber(value: unknown): number | undefined {
 }
 
 export function FinderPage() {
+  useDocumentTitle('Smart Car Finder');
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [quickStartLabel, setQuickStartLabel] = useState<string | null>(null);
@@ -297,16 +300,11 @@ export function FinderPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Smart Car Finder
-          </h1>
-          <p className="text-sm text-slate-600">
-            Answer a few plain-language questions to score Hyundai models strictly against your
-            uploaded brochures.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader
+          title="Smart Car Finder"
+          description="Answer a few plain-language questions to score Hyundai models strictly against your uploaded brochures."
+        />
         <div className="flex flex-wrap gap-2">
           <button
             type="button"

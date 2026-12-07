@@ -15,17 +15,17 @@ function similarityBarClass(score: number): string {
 
 export function EvidenceRetrievalPanel({ trace, evidenceStatus, onCloseMobile }: Props) {
   return (
-    <div className="flex h-full flex-col bg-white">
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+    <div className="flex h-full flex-col bg-card text-card-foreground">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Evidence &amp; Retrieval</h2>
-          <p className="text-[11px] text-slate-500">Real retrieval trace for selected reply</p>
+          <h2 className="text-sm font-semibold text-foreground">Evidence &amp; Retrieval</h2>
+          <p className="text-[11px] text-muted-foreground">Real retrieval trace for selected reply</p>
         </div>
         {onCloseMobile ? (
           <button
             type="button"
             onClick={onCloseMobile}
-            className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 lg:hidden"
+            className="min-h-9 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted lg:hidden"
           >
             Close
           </button>
@@ -34,19 +34,19 @@ export function EvidenceRetrievalPanel({ trace, evidenceStatus, onCloseMobile }:
 
       <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
         {!trace ? (
-          <p className="text-slate-500">
+          <p className="text-muted-foreground">
             Select or send a message to inspect the retrieved brochure chunks, models, and latency.
           </p>
         ) : (
           <>
             <div className="flex items-center justify-between">
-              <span className="font-medium text-slate-700">Evidence status</span>
+              <span className="font-medium text-foreground">Evidence status</span>
               {evidenceStatus ? <EvidenceBadge status={evidenceStatus} /> : null}
             </div>
 
-            <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <p className="font-medium text-slate-700">Rewritten query</p>
-              <p className="text-slate-800">{trace.rewrittenQuery}</p>
+            <div className="space-y-1 rounded-lg border border-border bg-muted/40 p-3">
+              <p className="font-medium text-muted-foreground">Rewritten query</p>
+              <p className="text-foreground">{trace.rewrittenQuery}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -73,11 +73,11 @@ export function EvidenceRetrievalPanel({ trace, evidenceStatus, onCloseMobile }:
             </div>
 
             <div>
-              <h3 className="mb-2 font-semibold text-slate-800">
+              <h3 className="mb-2 font-semibold text-foreground">
                 Retrieved chunks ({trace.chunks.length})
               </h3>
               {trace.chunks.length === 0 ? (
-                <p className="text-slate-500">No chunks met the similarity threshold.</p>
+                <p className="text-muted-foreground">No chunks met the similarity threshold.</p>
               ) : (
                 <ul className="space-y-2">
                   {trace.chunks.map((chunk) => {
@@ -85,26 +85,26 @@ export function EvidenceRetrievalPanel({ trace, evidenceStatus, onCloseMobile }:
                     return (
                       <li
                         key={chunk.sourceId}
-                        className="rounded-lg border border-slate-200 p-2.5"
+                        className="rounded-lg border border-border bg-background/60 p-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono font-semibold text-sky-800">
+                          <span className="truncate font-mono font-semibold text-primary">
                             [{chunk.sourceId}] {chunk.document}
                           </span>
-                          <span className="text-slate-500">p. {chunk.pages}</span>
+                          <span className="shrink-0 text-muted-foreground">p. {chunk.pages}</span>
                         </div>
                         <div className="mt-1.5 flex items-center gap-2">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                             <div
                               className={`h-full rounded-full ${similarityBarClass(chunk.similarity)}`}
                               style={{ width: `${pct}%` }}
                             />
                           </div>
-                          <span className="font-mono text-[11px] text-slate-700">
-                            {(chunk.similarity * 100).toFixed(1)}%
+                          <span className="font-mono text-[11px] font-medium text-foreground">
+                            {pct}%
                           </span>
                         </div>
-                        <p className="mt-1.5 line-clamp-3 text-[11px] text-slate-600">
+                        <p className="mt-1.5 line-clamp-3 text-[11px] text-muted-foreground">
                           {chunk.excerpt}
                         </p>
                       </li>
@@ -122,9 +122,9 @@ export function EvidenceRetrievalPanel({ trace, evidenceStatus, onCloseMobile }:
 
 function StatBox({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-      <p className="text-[10px] tracking-wide text-slate-500 uppercase">{label}</p>
-      <p className="mt-0.5 truncate font-medium text-slate-900" title={value}>
+    <div className="rounded-lg border border-border bg-background/60 p-2.5">
+      <p className="text-[10px] tracking-wide text-muted-foreground uppercase">{label}</p>
+      <p className="mt-0.5 truncate font-medium text-foreground" title={value}>
         {value}
       </p>
     </div>

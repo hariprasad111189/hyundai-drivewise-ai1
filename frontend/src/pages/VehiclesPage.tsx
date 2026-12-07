@@ -1,9 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { VehicleIllustration } from '@/components/ui/VehicleIllustration';
 import { SaveToGarageButton } from '@/features/garage/SaveToGarageButton';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { fetchVehicles } from '@/services/vehicles-api';
 
 export function VehiclesPage() {
+  useDocumentTitle('Vehicle Explorer');
+
   const vehiclesQuery = useQuery({
     queryKey: ['vehicles'],
     queryFn: fetchVehicles,
@@ -13,41 +20,35 @@ export function VehiclesPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Vehicle Explorer
-          </h1>
-          <p className="text-sm text-slate-600">
-            Explore documented specifications, features, and variants extracted strictly from your
-            uploaded Hyundai brochures.
-          </p>
-        </div>
-        <Link
-          to="/compare?models=alcazar,creta"
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Compare Creta vs Alcazar
-        </Link>
-      </div>
+      <PageHeader
+        title="Vehicle Explorer"
+        description="Explore documented specifications, features, and variants extracted strictly from your uploaded Hyundai brochures."
+        actions={
+          <Link
+            to="/compare?models=alcazar,creta"
+            className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:text-sm"
+          >
+            Compare Creta vs Alcazar
+          </Link>
+        }
+      />
 
       {vehiclesQuery.isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="vehicles-loading">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="h-44 animate-pulse rounded-xl bg-slate-200/70" />
-          ))}
+        <div data-testid="vehicles-loading">
+          <LoadingSkeleton variant="cards" count={4} label="Loading Hyundai models" />
         </div>
       ) : null}
 
       {vehiclesQuery.isError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700"
-        >
-          {vehiclesQuery.error instanceof Error
-            ? vehiclesQuery.error.message
-            : 'Unable to load vehicles'}
-        </div>
+        <ErrorState
+          title="Unable to load vehicles"
+          message={
+            vehiclesQuery.error instanceof Error
+              ? vehiclesQuery.error.message
+              : 'Unable to load vehicles'
+          }
+          onRetry={() => void vehiclesQuery.refetch()}
+        />
       ) : null}
 
       {!vehiclesQuery.isLoading && !vehiclesQuery.isError ? (
@@ -58,37 +59,44 @@ export function VehiclesPage() {
               <article
                 key={vehicle.id}
                 data-testid={`vehicle-card-${vehicle.slug}`}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+                className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xs transition-shadow hover:shadow-md"
               >
                 <div>
+                  <div className="mb-4 rounded-lg bg-[#081226] p-3">
+                    <VehicleIllustration
+                      slug={vehicle.slug}
+                      alt={`${vehicle.brand} ${vehicle.model} illustration`}
+                      className="h-24 text-sky-200"
+                    />
+                  </div>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h2 className="text-lg font-semibold text-slate-900">
+                      <h2 className="font-heading text-lg font-semibold text-foreground">
                         {vehicle.brand} {vehicle.model}
                       </h2>
-                      <p className="text-xs text-slate-500">{vehicle.bodyStyle}</p>
+                      <p className="text-xs text-muted-foreground">{vehicle.bodyStyle}</p>
                     </div>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                         isAvailable
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-slate-100 text-slate-600'
+                          ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200'
+                          : 'bg-muted text-muted-foreground'
                       }`}
                     >
                       {isAvailable ? 'Available' : 'Not indexed'}
                     </span>
                   </div>
 
-                  <dl className="mt-4 space-y-1.5 text-xs text-slate-600">
+                  <dl className="mt-4 space-y-1.5 text-xs text-muted-foreground">
                     <div className="flex justify-between">
-                      <dt className="text-slate-400">Indexed brochures</dt>
-                      <dd className="font-medium text-slate-900">
+                      <dt>Indexed brochures</dt>
+                      <dd className="font-semibold text-foreground">
                         {vehicle.indexedDocumentCount}
                       </dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-slate-400">Model year(s)</dt>
-                      <dd className="font-medium text-slate-900">
+                      <dt>Model year(s)</dt>
+                      <dd className="font-semibold text-foreground">
                         {vehicle.modelYears.length > 0 ? vehicle.modelYears.join(', ') : '—'}
                       </dd>
                     </div>
@@ -99,18 +107,18 @@ export function VehiclesPage() {
                   {isAvailable ? (
                     <Link
                       to={`/vehicles/${vehicle.slug}`}
-                      className="block w-full rounded-md bg-sky-600 px-3 py-2 text-center text-xs font-medium text-white hover:bg-sky-500"
+                      className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-primary px-3 py-2 text-center text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                     >
                       Explore features &amp; variants
                     </Link>
                   ) : (
-                    <div className="space-y-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3 text-center">
-                      <p className="text-[11px] text-slate-600">
+                    <div className="space-y-2 rounded-lg border border-dashed border-border bg-muted/40 p-3 text-center">
+                      <p className="text-[11px] text-muted-foreground">
                         Not indexed yet - upload a brochure
                       </p>
                       <Link
                         to="/documents"
-                        className="inline-block rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        className="inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-muted"
                       >
                         Go to Brochure Library
                       </Link>

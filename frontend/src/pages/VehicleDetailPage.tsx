@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { VehicleIllustration } from '@/components/ui/VehicleIllustration';
 import { CitationPreviewModal } from '@/features/chatbot/CitationPreviewModal';
 import { SaveToGarageButton } from '@/features/garage/SaveToGarageButton';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import type { CitationItem } from '@/services/chat-api';
 import { recordVehicleView } from '@/services/garage-api';
 import {
@@ -21,6 +24,7 @@ const OVERVIEW_KEYS: VehicleCategoryKey[] = ['engine', 'seating', 'safety'];
 
 export function VehicleDetailPage() {
   const { slug = 'alcazar' } = useParams<{ slug: string }>();
+  useDocumentTitle(`Hyundai ${slug.charAt(0).toUpperCase() + slug.slice(1)}`);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -242,42 +246,46 @@ export function VehicleDetailPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5">
-        <div>
-          <Link to="/vehicles" className="text-xs font-medium text-sky-700 hover:underline">
-            ← All vehicles
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            {vehicle ? `${vehicle.brand} ${vehicle.model} Feature Explorer` : `Hyundai ${slug}`}
-          </h1>
-          <p className="mt-1 text-xs text-slate-600">
-            {vehicle?.indexedDocumentCount ?? 0} completed brochure(s) · Model year(s):{' '}
-            {vehicle?.modelYears.length ? vehicle.modelYears.join(', ') : '—'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-start gap-2">
-          {['alcazar', 'creta', 'i20', 'aura'].includes(slug) ? (
-            <SaveToGarageButton
-              slug={slug as VehicleSlug}
-              variants={(variantsQuery.data?.variants ?? []).map((v) => v.name)}
-              compact
-            />
-          ) : null}
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={!isAvailable}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            Refresh from documents
-          </button>
-          <Link
-            to={`/compare?models=${slug},creta`}
-            className="rounded-md bg-sky-600 px-3 py-2 text-xs font-medium text-white hover:bg-sky-500"
-          >
-            Compare this vehicle
-          </Link>
+      <div className="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xs">
+        <PageHeader
+          breadcrumbs={[
+            { label: 'Vehicle Explorer', to: '/vehicles' },
+            { label: vehicle ? `${vehicle.brand} ${vehicle.model}` : `Hyundai ${slug}` },
+          ]}
+          title={vehicle ? `${vehicle.brand} ${vehicle.model} Feature Explorer` : `Hyundai ${slug}`}
+          description={`${vehicle?.indexedDocumentCount ?? 0} completed brochure(s) · Model year(s): ${vehicle?.modelYears.length ? vehicle.modelYears.join(', ') : '—'}`}
+          actions={
+            <>
+              {['alcazar', 'creta', 'i20', 'aura'].includes(slug) ? (
+                <SaveToGarageButton
+                  slug={slug as VehicleSlug}
+                  variants={(variantsQuery.data?.variants ?? []).map((v) => v.name)}
+                  compact
+                />
+              ) : null}
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={!isAvailable}
+                className="min-h-10 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+              >
+                Refresh from documents
+              </button>
+              <Link
+                to={`/compare?models=${slug},creta`}
+                className="inline-flex min-h-10 items-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+              >
+                Compare this vehicle
+              </Link>
+            </>
+          }
+        />
+        <div className="mt-4 rounded-lg bg-[#081226] p-3">
+          <VehicleIllustration
+            slug={slug}
+            alt={`${vehicle ? `${vehicle.brand} ${vehicle.model}` : `Hyundai ${slug}`} illustration`}
+            className="h-24 text-sky-200"
+          />
         </div>
       </div>
 
