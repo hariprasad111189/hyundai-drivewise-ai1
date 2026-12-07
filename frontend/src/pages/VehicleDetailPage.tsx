@@ -3,8 +3,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { VehicleIllustration } from '@/components/ui/VehicleIllustration';
+import { isVehiclePhotoModel } from '@/constants/images';
 import { CitationPreviewModal } from '@/features/chatbot/CitationPreviewModal';
 import { SaveToGarageButton } from '@/features/garage/SaveToGarageButton';
+import { VehicleGallery } from '@/features/vehicles/VehicleGallery';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import type { CitationItem } from '@/services/chat-api';
 import { recordVehicleView } from '@/services/garage-api';
@@ -280,13 +282,19 @@ export function VehicleDetailPage() {
             </>
           }
         />
-        <div className="mt-4 rounded-lg bg-[#081226] p-3">
-          <VehicleIllustration
-            slug={slug}
-            alt={`${vehicle ? `${vehicle.brand} ${vehicle.model}` : `Hyundai ${slug}`} illustration`}
-            className="h-24 text-sky-200"
-          />
-        </div>
+        {isVehiclePhotoModel(slug) ? (
+          <div className="mt-4">
+            <VehicleGallery model={slug} />
+          </div>
+        ) : (
+          <div className="mt-4 rounded-lg bg-[#081226] p-3">
+            <VehicleIllustration
+              slug={slug}
+              alt={`${vehicle ? `${vehicle.brand} ${vehicle.model}` : `Hyundai ${slug}`} illustration`}
+              className="h-24 text-sky-200"
+            />
+          </div>
+        )}
       </div>
 
       {detailQuery.isLoading ? (

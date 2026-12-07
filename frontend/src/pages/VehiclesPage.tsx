@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { VehicleIllustration } from '@/components/ui/VehicleIllustration';
+import { VehiclePhoto } from '@/components/ui/VehiclePhoto';
 import { SaveToGarageButton } from '@/features/garage/SaveToGarageButton';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { fetchVehicles } from '@/services/vehicles-api';
@@ -62,13 +62,13 @@ export function VehiclesPage() {
                 className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xs transition-shadow hover:shadow-md"
               >
                 <div>
-                  <div className="mb-4 rounded-lg bg-[#081226] p-3">
-                    <VehicleIllustration
-                      slug={vehicle.slug}
-                      alt={`${vehicle.brand} ${vehicle.model} illustration`}
-                      className="h-24 text-sky-200"
-                    />
-                  </div>
+                  <VehiclePhoto
+                    model={vehicle.slug}
+                    view="front"
+                    alt={`${vehicle.brand} ${vehicle.model} front view`}
+                    className="mb-4"
+                    sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                  />
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h2 className="font-heading text-lg font-semibold text-foreground">

@@ -73,6 +73,24 @@ describe('LandingPage', () => {
     expect(carousel).toHaveAttribute('data-carousel-paused', 'true');
   });
 
+  it('uses the mapped vehicle photos in the split hero and prioritizes the first slide', () => {
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <LandingPage />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByRole('img', { name: 'Hyundai Creta rear view' })).toBeInTheDocument();
+    expect(screen.getByTestId('hero-photo-caption')).toHaveTextContent('Hyundai Creta · Rear view');
+    expect(screen.getAllByRole('button', { name: /^Go to slide /i })).toHaveLength(4);
+    expect(screen.getByRole('img', { name: 'Hyundai Creta rear view' })).toHaveAttribute(
+      'fetchpriority',
+      'high',
+    );
+  });
+
   it('toggles mobile menu open and closes when clicking close button', async () => {
     const user = userEvent.setup();
     render(

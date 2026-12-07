@@ -461,12 +461,10 @@ export function LandingPage() {
       </header>
 
       <main id="main-content">
-        {/* 2. Full-Viewport Hero */}
+        {/* 2. Split Hero */}
         <section className="relative flex min-h-svh items-center overflow-hidden bg-[#040916] pt-20 pb-20 text-slate-100">
-          <HeroCarousel />
-
-          <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
-            <FadeIn className="space-y-6 lg:col-span-7" duration={0.55}>
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
+            <FadeIn className="space-y-6 lg:col-span-6" duration={0.55}>
               <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/35 bg-sky-500/10 px-3.5 py-1 text-xs font-medium text-sky-200 backdrop-blur-sm">
                 <Sparkles className="size-3.5 text-sky-300" aria-hidden />
                 Cockpit RAG Automotive Workspace
@@ -506,9 +504,10 @@ export function LandingPage() {
               </div>
             </FadeIn>
 
-            <div className="lg:col-span-5">
+            <div className="space-y-5 lg:col-span-6">
+              <HeroCarousel />
               <ParallaxLayer offset={24}>
-                <div className="rounded-2xl border border-sky-400/25 bg-slate-950/75 p-5 shadow-2xl backdrop-blur-md">
+                <div className="rounded-2xl border border-sky-400/25 bg-slate-950/75 p-4 shadow-2xl backdrop-blur-md sm:p-5">
                   <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
                     <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-sky-200 uppercase">
                       Example

@@ -4,6 +4,8 @@ Independent full-stack RAG automotive assistant for a technical assessment proje
 
 > **Disclaimer:** Independent technical assessment project. Not affiliated with or endorsed by Hyundai Motor India.
 
+> **Photography notice:** Image sources and reuse permissions are not yet verified. See [docs/credits.md](docs/credits.md); do not publish or redistribute the vehicle photographs until the owner completes the missing attribution and permission details.
+
 ## Overview
 
 Module 1 establishes a runnable npm-workspaces monorepo where the React frontend talks to a real Express health API. Auth, database, uploads, and AI are intentionally not implemented yet.

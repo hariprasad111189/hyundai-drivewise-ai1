@@ -9,7 +9,9 @@ const OUTPUT_DIR = path.resolve(__dirname, '../../docs/screenshots');
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173';
 const VIEWPORTS = [
   { name: '375', width: 375, height: 812 },
+  { name: '768', width: 768, height: 900 },
   { name: '1280', width: 1280, height: 800 },
+  { name: '1440', width: 1440, height: 900 },
 ];
 
 const PUBLIC_TARGETS = [
@@ -22,9 +24,59 @@ const AUTH_TARGETS = [
   { name: 'dashboard', route: '/dashboard' },
   { name: 'chat', route: '/chat' },
   { name: 'vehicles', route: '/vehicles' },
+  { name: 'vehicle-alcazar', route: '/vehicles/alcazar' },
+  { name: 'vehicle-creta', route: '/vehicles/creta' },
+  { name: 'vehicle-i20', route: '/vehicles/i20' },
+  { name: 'vehicle-aura', route: '/vehicles/aura' },
   { name: 'compare', route: '/compare' },
   { name: 'finder', route: '/finder' },
 ];
+
+async function mockHealthEndpoint(page) {
+  await page.route('**/api/health', async (requestRoute) => {
+    if (requestRoute.request().method() === 'OPTIONS') {
+      await requestRoute.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-methods': 'GET, OPTIONS',
+          'access-control-allow-headers': 'Accept, Content-Type',
+        },
+      });
+      return;
+    }
+    await requestRoute.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({
+        success: true,
+        data: {
+          status: 'ok',
+          service: 'DriveWise API',
+          version: 'test',
+          uptimeSeconds: 1,
+          timestamp: '2026-12-07T00:00:00.000Z',
+          environment: 'test',
+        },
+      }),
+    });
+  });
+}
+
+async function revealFullPageContent(page) {
+  const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+  const viewportHeight = await page.evaluate(() => window.innerHeight);
+  const step = Math.max(300, Math.floor(viewportHeight * 0.75));
+
+  for (let scrollY = 0; scrollY < pageHeight; scrollY += step) {
+    await page.evaluate((position) => window.scrollTo(0, position), scrollY);
+    await page.waitForTimeout(120);
+  }
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(650);
+}
 
 async function main() {
   await fs.mkdir(OUTPUT_DIR, { recursive: true });
@@ -33,13 +85,21 @@ async function main() {
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
+    await mockHealthEndpoint(page);
 
     for (const target of PUBLIC_TARGETS) {
       for (const vp of VIEWPORTS) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto(`${BASE_URL}${target.route}`, { waitUntil: 'networkidle' });
         await page.waitForSelector('h1', { state: 'visible', timeout: 15_000 });
-        const filePath = path.join(OUTPUT_DIR, `${target.name}-${vp.name}.png`);
+        if (target.route === '/') {
+          await page
+            .locator('[data-testid="hero-photo"] img')
+            .first()
+            .evaluate((image) => image.decode());
+        }
+        await revealFullPageContent(page);
+        const filePath = path.join(OUTPUT_DIR, `phase-c-${target.name}-${vp.name}.png`);
         await page.screenshot({ path: filePath, fullPage: true });
         console.log(`[screenshots] Saved ${filePath}`);
       }
@@ -60,7 +120,7 @@ async function main() {
           await page.setViewportSize({ width: vp.width, height: vp.height });
           await page.goto(`${BASE_URL}${target.route}`, { waitUntil: 'networkidle' });
           await page.waitForSelector('h1', { state: 'visible', timeout: 15_000 });
-          const filePath = path.join(OUTPUT_DIR, `${target.name}-${vp.name}.png`);
+          const filePath = path.join(OUTPUT_DIR, `phase-c-${target.name}-${vp.name}.png`);
           await page.screenshot({ path: filePath, fullPage: true });
           console.log(`[screenshots] Saved ${filePath}`);
         }

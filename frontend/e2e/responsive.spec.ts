@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const WIDTHS = [375, 768, 1280] as const;
+const WIDTHS = [320, 375, 425, 768, 1024, 1280, 1440, 1920] as const;
 
 const PUBLIC_ROUTES = ['/', '/login', '/register', '/status', '/missing-route-404'] as const;
 
@@ -36,6 +36,38 @@ async function verifyRouteLayout(page: Page, route: string, width: number) {
   page.on('pageerror', onPageError);
 
   try {
+    if (route === '/status') {
+      await page.route('**/api/health', async (requestRoute) => {
+        if (requestRoute.request().method() === 'OPTIONS') {
+          await requestRoute.fulfill({
+            status: 204,
+            headers: {
+              'access-control-allow-origin': '*',
+              'access-control-allow-methods': 'GET, OPTIONS',
+              'access-control-allow-headers': 'Accept, Content-Type',
+            },
+          });
+          return;
+        }
+        await requestRoute.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify({
+            success: true,
+            data: {
+              status: 'ok',
+              service: 'DriveWise API',
+              version: 'test',
+              uptimeSeconds: 1,
+              timestamp: '2026-12-07T00:00:00.000Z',
+              environment: 'test',
+            },
+          }),
+        });
+      });
+    }
+
     await page.setViewportSize({ width, height: 900 });
     await page.goto(route, { waitUntil: 'networkidle' });
     await page.waitForSelector('h1', { state: 'visible', timeout: 15_000 });
@@ -50,6 +82,25 @@ async function verifyRouteLayout(page: Page, route: string, width: number) {
       `Horizontal overflow on ${route} at ${width}px (scrollWidth=${dimensions.scrollWidth}, clientWidth=${dimensions.clientWidth})`,
     ).toBeLessThanOrEqual(dimensions.clientWidth);
 
+    if (route === '/') {
+      const heroImage = page.locator('[data-testid="hero-photo"] img').first();
+      await expect(heroImage).toBeVisible();
+      const imageLayout = await heroImage.evaluate((image: HTMLImageElement) => ({
+        naturalRatio: image.naturalWidth / image.naturalHeight,
+        declaredRatio: Number(image.getAttribute('width')) / Number(image.getAttribute('height')),
+        objectFit: getComputedStyle(image).objectFit,
+      }));
+      expect(Math.abs(imageLayout.naturalRatio - imageLayout.declaredRatio)).toBeLessThan(0.01);
+      expect(imageLayout.objectFit).toBe('contain');
+
+      const caption = page.getByTestId('hero-photo-caption');
+      await expect(caption).toBeVisible();
+      const captionFits = await caption.evaluate(
+        (element: HTMLElement) => element.scrollWidth <= element.clientWidth,
+      );
+      expect(captionFits, `Hero caption clipped at ${width}px`).toBe(true);
+    }
+
     const h1Visible = await page.locator('h1').first().isVisible();
     expect(h1Visible, `Expected visible h1 on ${route} at ${width}px`).toBe(true);
 
@@ -61,7 +112,7 @@ async function verifyRouteLayout(page: Page, route: string, width: number) {
   }
 }
 
-test.describe('Responsive layout checks (375, 768, 1280)', () => {
+test.describe('Responsive layout checks (320 through 1920)', () => {
   for (const width of WIDTHS) {
     for (const route of PUBLIC_ROUTES) {
       test(`public ${route} renders cleanly at ${width}px`, async ({ page }) => {

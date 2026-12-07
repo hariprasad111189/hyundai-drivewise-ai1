@@ -1,4 +1,115 @@
 {
-  "generatedAt": "2026-12-07T07:34:14.634Z",
-  "images": []
+  "generatedAt": "2026-12-07T12:45:25.727Z",
+  "images": [
+    {
+      "fileName": "alcazar-front.jpg",
+      "slug": "alcazar-front",
+      "width": 1296,
+      "height": 972,
+      "thumbnailOnly": false,
+      "fallbackSrc": "/images/alcazar-front.jpg",
+      "webpSrcSet": "/images/optimized/alcazar-front-320.webp 320w, /images/optimized/alcazar-front-640.webp 640w, /images/optimized/alcazar-front-960.webp 960w, /images/optimized/alcazar-front-1280.webp 1280w, /images/optimized/alcazar-front-1296.webp 1296w",
+      "avifSrcSet": "/images/optimized/alcazar-front-320.avif 320w, /images/optimized/alcazar-front-640.avif 640w, /images/optimized/alcazar-front-960.avif 960w, /images/optimized/alcazar-front-1280.avif 1280w, /images/optimized/alcazar-front-1296.avif 1296w"
+    },
+    {
+      "fileName": "alcazar-side.jpg",
+      "slug": "alcazar-side",
+      "width": 930,
+      "height": 620,
+      "thumbnailOnly": false,
+      "fallbackSrc": "/images/alcazar-side.jpg",
+      "webpSrcSet": "/images/optimized/alcazar-side-320.webp 320w, /images/optimized/alcazar-side-640.webp 640w, /images/optimized/alcazar-side-930.webp 930w",
+      "avifSrcSet": "/images/optimized/alcazar-side-320.avif 320w, /images/optimized/alcazar-side-640.avif 640w, /images/optimized/alcazar-side-930.avif 930w"
+    },
+    {
+      "fileName": "aura-front.jpg",
+      "slug": "aura-front",
+      "width": 1248,
+      "height": 832,
+      "thumbnailOnly": false,
+      "fallbackSrc": "/images/aura-front.jpg",
+      "webpSrcSet": "/images/optimized/aura-front-320.webp 320w, /images/optimized/aura-front-640.webp 640w, /images/optimized/aura-front-960.webp 960w, /images/optimized/aura-front-1248.webp 1248w",
+      "avifSrcSet": "/images/optimized/aura-front-320.avif 320w, /images/optimized/aura-front-640.avif 640w, /images/optimized/aura-front-960.avif 960w, /images/optimized/aura-front-1248.avif 1248w"
+    },
+    {
+      "fileName": "aura-rear.jpg",
+      "slug": "aura-rear",
+      "width": 750,
+      "height": 500,
+      "thumbnailOnly": true,
+      "fallbackSrc": "/images/aura-rear.jpg",
+      "webpSrcSet": "/images/optimized/aura-rear-320.webp 320w, /images/optimized/aura-rear-640.webp 640w, /images/optimized/aura-rear-750.webp 750w",
+      "avifSrcSet": "/images/optimized/aura-rear-320.avif 320w, /images/optimized/aura-rear-640.avif 640w, /images/optimized/aura-rear-750.avif 750w"
+    },
+    {
+      "fileName": "aura-side.jpg",
+      "slug": "aura-side",
+      "width": 500,
+      "height": 500,
+      "thumbnailOnly": true,
+      "fallbackSrc": "/images/aura-side.jpg",
+      "webpSrcSet": "/images/optimized/aura-side-320.webp 320w, /images/optimized/aura-side-500.webp 500w",
+      "avifSrcSet": "/images/optimized/aura-side-320.avif 320w, /images/optimized/aura-side-500.avif 500w"
+    },
+    {
+      "fileName": "creta-front.jpg",
+      "slug": "creta-front",
+      "width": 1296,
+      "height": 972,
+      "thumbnailOnly": false,
+      "fallbackSrc": "/images/creta-front.jpg",
+      "webpSrcSet": "/images/optimized/creta-front-320.webp 320w, /images/optimized/creta-front-640.webp 640w, /images/optimized/creta-front-960.webp 960w, /images/optimized/creta-front-1280.webp 1280w, /images/optimized/creta-front-1296.webp 1296w",
+      "avifSrcSet": "/images/optimized/creta-front-320.avif 320w, /images/optimized/creta-front-640.avif 640w, /images/optimized/creta-front-960.avif 960w, /images/optimized/creta-front-1280.avif 1280w, /images/optimized/creta-front-1296.avif 1296w"
+    },
+    {
+      "fileName": "creta-rear.jpg",
+      "slug": "creta-rear",
+      "width": 1331,
+      "height": 860,
+      "thumbnailOnly": false,
+      "fallbackSrc": "/images/creta-rear.jpg",
+      "webpSrcSet": "/images/optimized/creta-rear-320.webp 320w, /images/optimized/creta-rear-640.webp 640w, /images/optimized/creta-rear-960.webp 960w, /images/optimized/creta-rear-1280.webp 1280w, /images/optimized/creta-rear-1331.webp 1331w",
+      "avifSrcSet": "/images/optimized/creta-rear-320.avif 320w, /images/optimized/creta-rear-640.avif 640w, /images/optimized/creta-rear-960.avif 960w, /images/optimized/creta-rear-1280.avif 1280w, /images/optimized/creta-rear-1331.avif 1331w"
+    },
+    {
+      "fileName": "i20-front.jpg",
+      "slug": "i20-front",
+      "width": 930,
+      "height": 620,
+      "thumbnailOnly": false,
+      "fallbackSrc": "/images/i20-front.jpg",
+      "webpSrcSet": "/images/optimized/i20-front-320.webp 320w, /images/optimized/i20-front-640.webp 640w, /images/optimized/i20-front-930.webp 930w",
+      "avifSrcSet": "/images/optimized/i20-front-320.avif 320w, /images/optimized/i20-front-640.avif 640w, /images/optimized/i20-front-930.avif 930w"
+    },
+    {
+      "fileName": "i20-rear.jpg",
+      "slug": "i20-rear",
+      "width": 1120,
+      "height": 600,
+      "thumbnailOnly": false,
+      "fallbackSrc": "/images/i20-rear.jpg",
+      "webpSrcSet": "/images/optimized/i20-rear-320.webp 320w, /images/optimized/i20-rear-640.webp 640w, /images/optimized/i20-rear-960.webp 960w, /images/optimized/i20-rear-1120.webp 1120w",
+      "avifSrcSet": "/images/optimized/i20-rear-320.avif 320w, /images/optimized/i20-rear-640.avif 640w, /images/optimized/i20-rear-960.avif 960w, /images/optimized/i20-rear-1120.avif 1120w"
+    },
+    {
+      "fileName": "i20-side.jpg",
+      "slug": "i20-side",
+      "width": 898,
+      "height": 599,
+      "thumbnailOnly": false,
+      "fallbackSrc": "/images/i20-side.jpg",
+      "webpSrcSet": "/images/optimized/i20-side-320.webp 320w, /images/optimized/i20-side-640.webp 640w, /images/optimized/i20-side-898.webp 898w",
+      "avifSrcSet": "/images/optimized/i20-side-320.avif 320w, /images/optimized/i20-side-640.avif 640w, /images/optimized/i20-side-898.avif 898w"
+    },
+    {
+      "fileName": "interior.jpg",
+      "slug": "interior",
+      "width": 728,
+      "height": 485,
+      "thumbnailOnly": true,
+      "fallbackSrc": "/images/interior.jpg",
+      "webpSrcSet": "/images/optimized/interior-320.webp 320w, /images/optimized/interior-640.webp 640w, /images/optimized/interior-728.webp 728w",
+      "avifSrcSet": "/images/optimized/interior-320.avif 320w, /images/optimized/interior-640.avif 640w, /images/optimized/interior-728.avif 728w"
+    }
+  ]
 }
