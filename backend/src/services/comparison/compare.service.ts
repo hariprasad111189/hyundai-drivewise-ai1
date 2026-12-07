@@ -5,6 +5,13 @@ import {
   getValidCachedInsight,
   upsertCachedInsight,
 } from '../../repositories/insight-cache.repository.js';
+import {
+  deleteSavedComparisonForOwner,
+  findSavedComparisonForOwner,
+  insertSavedComparison,
+  listSavedComparisonsForOwner,
+  type SavedComparisonRow,
+} from '../../repositories/recommendations.repository.js';
 import { listOwnerDocumentsForModels } from '../../repositories/vehicles.repository.js';
 import { writeAuditLog } from '../audit.js';
 import { getChatGenerator, type GeminiChatGenerator } from '../ai/generator.js';
@@ -61,6 +68,7 @@ export type SuitabilityItem = {
 export type VehicleComparisonResult = {
   slugs: string[];
   categories: VehicleCategory[];
+  variantFilters?: Record<string, string>;
   notIndexedSlugs: string[];
   rows: ComparisonRow[];
   commonFeatures: string[];
@@ -190,11 +198,37 @@ export function computeComparisonRowStatus(
   return allEqual ? 'same' : 'different';
 }
 
+export function matchesVariantFilter(
+  variantScope: string | null,
+  selectedVariant: string | undefined,
+): boolean {
+  if (!selectedVariant) return true;
+  if (variantScope == null || !variantScope.trim()) return true;
+  const target = selectedVariant.trim().toLowerCase();
+  const tokens = variantScope
+    .toLowerCase()
+    .split(/[/,&+|]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  return tokens.some((token) => token === target || token.includes(target) || target.includes(token));
+}
+
+function formatVariantFilterTokens(variantFilters?: Record<string, string>): string[] {
+  if (!variantFilters) return [];
+  return Object.entries(variantFilters)
+    .filter(([, v]) => Boolean(v?.trim()))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v.trim().toLowerCase()}`);
+}
+
 export function buildVehicleComparisonCacheKey(
   slugs: string[],
   categories: VehicleCategory[],
+  variantFilters?: Record<string, string>,
 ): string {
-  return `comparison:${[...slugs].sort().join('+')}:${[...categories].sort().join(',')}`;
+  const vf = formatVariantFilterTokens(variantFilters);
+  const base = `comparison:${[...slugs].sort().join('+')}:${[...categories].sort().join(',')}`;
+  return vf.length > 0 ? `${base}:vf:${vf.join('|')}` : base;
 }
 
 export function buildVariantComparisonCacheKey(slug: string, variants: string[]): string {
@@ -207,6 +241,7 @@ export async function compareVehicles(
   categories: VehicleCategory[],
   options?: {
     refresh?: boolean;
+    variantFilters?: Record<string, string>;
     chatGenerator?: GeminiChatGenerator;
     embeddingClient?: GeminiEmbeddingClient;
   },
@@ -222,8 +257,10 @@ export async function compareVehicles(
   }
   const notIndexedSlugs = slugs.filter((s) => (indexedBySlug.get(s) ?? 0) === 0);
 
-  const sourceHash = computeSourceHash(completedDocs, [...slugs, ...categories]);
-  const cacheKey = buildVehicleComparisonCacheKey(slugs, categories);
+  const variantFilters = options?.variantFilters;
+  const filterTokens = formatVariantFilterTokens(variantFilters);
+  const sourceHash = computeSourceHash(completedDocs, [...slugs, ...categories, ...filterTokens]);
+  const cacheKey = buildVehicleComparisonCacheKey(slugs, categories, variantFilters);
 
   if (!options?.refresh && completedDocs.length > 0) {
     const cached = await getValidCachedInsight<VehicleComparisonResult>(
@@ -314,8 +351,12 @@ export async function compareVehicles(
 
       for (const slug of slugs) {
         const data = extractedMap.get(`${slug}:${category}`);
+        const targetVariant = variantFilters?.[slug];
         const matches = (data?.attributes ?? []).filter(
-          (a) => normalizeFeatureKey(a.name) === normAttr && a.value != null,
+          (a) =>
+            normalizeFeatureKey(a.name) === normAttr &&
+            a.value != null &&
+            matchesVariantFilter(a.variantScope, targetVariant),
         );
 
         if (matches.length === 0) {
@@ -371,7 +412,12 @@ export async function compareVehicles(
 
       for (const slug of slugs) {
         const data = extractedMap.get(`${slug}:${category}`);
-        const matches = (data?.features ?? []).filter((f) => f.normalizedKey === featKey);
+        const targetVariant = variantFilters?.[slug];
+        const matches = (data?.features ?? []).filter(
+          (f) =>
+            f.normalizedKey === featKey &&
+            matchesVariantFilter(f.variantScope, targetVariant),
+        );
         if (matches.length === 0) {
           valuesBySlug[slug] = null;
           cells[slug] = {
@@ -487,6 +533,7 @@ export async function compareVehicles(
   const result: VehicleComparisonResult = {
     slugs,
     categories,
+    ...(variantFilters && Object.keys(variantFilters).length > 0 ? { variantFilters } : {}),
     notIndexedSlugs,
     rows,
     commonFeatures,
@@ -515,10 +562,99 @@ export async function compareVehicles(
     userId: ownerId,
     action: 'comparison.vehicles',
     entityType: 'comparison',
-    metadata: { slugs, categories, row_count: rows.length },
+    metadata: { slugs, categories, variantFilters, row_count: rows.length },
   });
 
   return result;
+}
+
+export async function saveVehicleComparison(
+  userId: string,
+  title: string,
+  payload: Record<string, unknown>,
+): Promise<SavedComparisonRow<Record<string, unknown>>> {
+  const row = await insertSavedComparison(userId, title, payload);
+  await writeAuditLog({
+    userId,
+    action: 'comparison.saved',
+    entityType: 'saved_comparison',
+    entityId: row.id,
+    metadata: { title, slugs: payload.slugs },
+  });
+  return row;
+}
+
+export async function listUserSavedComparisons(
+  userId: string,
+  page = 1,
+  pageSize = 20,
+): Promise<{
+  items: SavedComparisonRow<Record<string, unknown>>[];
+  page: number;
+  pageSize: number;
+  total: number;
+}> {
+  const result = await listSavedComparisonsForOwner<Record<string, unknown>>(userId, page, pageSize);
+  return {
+    items: result.items,
+    page,
+    pageSize,
+    total: result.total,
+  };
+}
+
+export async function getUserSavedComparison(
+  userId: string,
+  id: string,
+): Promise<{
+  item: SavedComparisonRow<Record<string, unknown>>;
+  documentsChanged: boolean;
+  savedSourceHash: string;
+  currentSourceHash: string;
+} | null> {
+  const item = await findSavedComparisonForOwner<Record<string, unknown>>(id, userId);
+  if (!item) return null;
+
+  const payload = (item.payload ?? {}) as {
+    slugs?: string[];
+    categories?: VehicleCategory[];
+    variantFilters?: Record<string, string>;
+    sourceHash?: string;
+  };
+  const slugs = Array.isArray(payload.slugs) ? payload.slugs : [];
+  const categories = Array.isArray(payload.categories) ? payload.categories : [];
+  const filterTokens = formatVariantFilterTokens(payload.variantFilters);
+
+  const completedDocs = await listOwnerDocumentsForModels(userId, slugs, {
+    completedOnly: true,
+  });
+  const currentSourceHash = computeSourceHash(completedDocs, [
+    ...slugs,
+    ...categories,
+    ...filterTokens,
+  ]);
+  const savedSourceHash = typeof payload.sourceHash === 'string' ? payload.sourceHash : '';
+  const documentsChanged = currentSourceHash !== savedSourceHash;
+
+  return {
+    item,
+    documentsChanged,
+    savedSourceHash,
+    currentSourceHash,
+  };
+}
+
+export async function deleteUserSavedComparison(userId: string, id: string): Promise<boolean> {
+  const deleted = await deleteSavedComparisonForOwner(id, userId);
+  if (deleted) {
+    await writeAuditLog({
+      userId,
+      action: 'comparison.saved_deleted',
+      entityType: 'saved_comparison',
+      entityId: id,
+    });
+  }
+  return deleted;
 }
 
 /**

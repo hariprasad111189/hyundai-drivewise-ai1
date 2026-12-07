@@ -25,17 +25,42 @@ export const featuresQuerySchema = z.object({
     .transform((v) => v === 'true'),
 });
 
-export const compareVehiclesSchema = z.object({
-  slugs: z
-    .array(vehicleSlugSchema)
-    .min(2, 'Select at least 2 vehicles to compare')
-    .max(3, 'Select at most 3 vehicles to compare')
-    .refine((arr) => new Set(arr).size === arr.length, 'Vehicles must be distinct'),
-  categories: z
-    .array(vehicleCategorySchema)
-    .min(1, 'Select at least 1 category')
-    .max(VEHICLE_CATEGORIES.length),
-  refresh: z.boolean().optional().default(false),
+export const compareVehiclesSchema = z
+  .object({
+    slugs: z
+      .array(vehicleSlugSchema)
+      .min(2, 'Select at least 2 vehicles to compare')
+      .max(3, 'Select at most 3 vehicles to compare')
+      .refine((arr) => new Set(arr).size === arr.length, 'Vehicles must be distinct'),
+    categories: z
+      .array(vehicleCategorySchema)
+      .min(1, 'Select at least 1 category')
+      .max(VEHICLE_CATEGORIES.length),
+    variantFilters: z
+      .record(vehicleSlugSchema, z.string().trim().min(1).max(60))
+      .optional(),
+    refresh: z.boolean().optional().default(false),
+  })
+  .refine(
+    (data) => {
+      if (!data.variantFilters) return true;
+      return Object.keys(data.variantFilters).every((k) =>
+        (data.slugs as string[]).includes(k),
+      );
+    },
+    { message: 'Variant filters must correspond to selected vehicle slugs' },
+  );
+
+export const saveComparisonSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(120, 'Title is too long'),
+  payload: z
+    .object({
+      slugs: z.array(vehicleSlugSchema).min(2).max(3),
+      categories: z.array(vehicleCategorySchema).optional(),
+      variantFilters: z.record(z.string(), z.string()).optional(),
+      sourceHash: z.string().optional().default(''),
+    })
+    .passthrough(),
 });
 
 export const compareVariantsSchema = z.object({

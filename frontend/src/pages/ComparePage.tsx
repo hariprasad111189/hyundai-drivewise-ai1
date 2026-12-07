@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { CitationPreviewModal } from '@/features/chatbot/CitationPreviewModal';
 import { MarkdownMessage } from '@/features/chatbot/MarkdownMessage';
 import type { CitationItem } from '@/services/chat-api';
 import {
   CATEGORY_TABS,
+  deleteSavedComparison,
+  fetchSavedComparison,
   fetchVehicleVariants,
   fetchVehicles,
+  listSavedComparisons,
   runVariantComparison,
   runVehicleComparison,
+  saveVehicleComparison,
   type VariantComparisonResponse,
   type VehicleCategoryKey,
   type VehicleComparisonResponse,
@@ -27,6 +32,7 @@ const DEFAULT_COMPARE_CATEGORIES: VehicleCategoryKey[] = [
 type RowFilter = 'all' | 'differences' | 'common' | 'missing';
 
 export function ComparePage() {
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'variants' ? 'variants' : 'vehicles';
   const initialSlug = (searchParams.get('slug') as VehicleSlug | null) ?? 'alcazar';
@@ -43,14 +49,22 @@ export function ComparePage() {
     }
     return ['alcazar', 'creta'];
   });
+  const [variantFilters, setVariantFilters] = useState<Record<string, string>>({});
   const [selectedCategories, setSelectedCategories] = useState<VehicleCategoryKey[]>(
     DEFAULT_COMPARE_CATEGORIES,
   );
+  const [categoryFilter, setCategoryFilter] = useState<VehicleCategoryKey | 'all'>('all');
   const [rowFilter, setRowFilter] = useState<RowFilter>('all');
   const [comparingVehicles, setComparingVehicles] = useState(false);
   const [vehicleCompareProgress, setVehicleCompareProgress] = useState('');
   const [vehicleCompareError, setVehicleCompareError] = useState<string | null>(null);
   const [vehicleResult, setVehicleResult] = useState<VehicleComparisonResponse | null>(null);
+  const [openedSavedTitle, setOpenedSavedTitle] = useState<string | null>(null);
+  const [documentsChangedNotice, setDocumentsChangedNotice] = useState(false);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [saveTitle, setSaveTitle] = useState('');
+  const [savingComparison, setSavingComparison] = useState(false);
+  const [showSavedList, setShowSavedList] = useState(false);
 
   const [variantSlug, setVariantSlug] = useState<VehicleSlug>(initialSlug);
   const [selectedVariants, setSelectedVariants] = useState<string[]>([]);
@@ -64,6 +78,28 @@ export function ComparePage() {
     queryKey: ['vehicles'],
     queryFn: fetchVehicles,
   });
+
+  const savedComparisonsQuery = useQuery({
+    queryKey: ['saved-comparisons'],
+    queryFn: () => listSavedComparisons(1, 20),
+  });
+
+  const perVehicleVariantQueries = useQueries({
+    queries: selectedSlugs.map((slug) => ({
+      queryKey: ['vehicle-variants', slug],
+      queryFn: () => fetchVehicleVariants(slug, false),
+      enabled: subTab === 'vehicles',
+    })),
+  });
+
+  const variantsBySlug = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    selectedSlugs.forEach((slug, idx) => {
+      const vars = perVehicleVariantQueries[idx]?.data?.variants ?? [];
+      map[slug] = vars.map((v) => v.name);
+    });
+    return map;
+  }, [selectedSlugs, perVehicleVariantQueries]);
 
   const variantsQuery = useQuery({
     queryKey: ['vehicle-variants', variantSlug],
@@ -120,13 +156,22 @@ export function ComparePage() {
 
     setComparingVehicles(true);
     setVehicleCompareError(null);
+    setDocumentsChangedNotice(false);
+    setOpenedSavedTitle(null);
+    setCategoryFilter('all');
     setVehicleCompareProgress(
       `Extracting & comparing ${selectedCategories.map((c) => c.replace('_', ' ')).join(', ')}...`,
     );
+    const activeFilters: Record<string, string> = {};
+    for (const s of targetSlugs) {
+      const val = variantFilters[s]?.trim();
+      if (val) activeFilters[s] = val;
+    }
     try {
       const res = await runVehicleComparison({
         slugs: targetSlugs,
         categories: selectedCategories,
+        ...(Object.keys(activeFilters).length > 0 ? { variantFilters: activeFilters } : {}),
       });
       setVehicleResult(res);
     } catch (err) {
@@ -134,6 +179,46 @@ export function ComparePage() {
     } finally {
       setComparingVehicles(false);
       setVehicleCompareProgress('');
+    }
+  };
+
+  const handleSaveComparison = async () => {
+    if (!vehicleResult) return;
+    const title = saveTitle.trim() || `Comparison: ${vehicleResult.slugs.map((s) => s.toUpperCase()).join(' vs ')}`;
+    setSavingComparison(true);
+    try {
+      await saveVehicleComparison({ title, payload: vehicleResult });
+      setShowSaveDialog(false);
+      setSaveTitle('');
+      await queryClient.invalidateQueries({ queryKey: ['saved-comparisons'] });
+      toast.success('Comparison saved');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save comparison');
+    } finally {
+      setSavingComparison(false);
+    }
+  };
+
+  const handleOpenSavedComparison = async (id: string) => {
+    try {
+      const res = await fetchSavedComparison(id);
+      setVehicleResult(res.item.payload);
+      setOpenedSavedTitle(res.item.title ?? null);
+      setDocumentsChangedNotice(res.documentsChanged);
+      setSubTab('vehicles');
+      setShowSavedList(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to load saved comparison');
+    }
+  };
+
+  const handleDeleteSavedComparison = async (id: string) => {
+    try {
+      await deleteSavedComparison(id);
+      await queryClient.invalidateQueries({ queryKey: ['saved-comparisons'] });
+      toast.success('Saved comparison deleted');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete saved comparison');
     }
   };
 
@@ -166,50 +251,133 @@ export function ComparePage() {
   };
 
   const filteredRows = useMemo(() => {
-    const rows = vehicleResult?.rows ?? [];
+    let rows = vehicleResult?.rows ?? [];
+    if (categoryFilter !== 'all') {
+      rows = rows.filter((r) => r.category === categoryFilter);
+    }
     if (rowFilter === 'differences') return rows.filter((r) => r.status === 'different' || r.status.startsWith('only_in_'));
     if (rowFilter === 'common') return rows.filter((r) => r.status === 'same');
     if (rowFilter === 'missing') return rows.filter((r) => r.status.startsWith('missing_in_'));
     return rows;
-  }, [vehicleResult, rowFilter]);
+  }, [vehicleResult, rowFilter, categoryFilter]);
 
+  const savedComparisons = savedComparisonsQuery.data?.items ?? [];
   const variantItems = variantsQuery.data?.variants ?? [];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Print-only header for Export as PDF */}
+      {vehicleResult ? (
+        <div className="print-only mb-4 border-b border-slate-300 pb-3">
+          <h1 className="text-xl font-bold text-slate-900">
+            {openedSavedTitle ||
+              `Hyundai DriveWise Comparison: ${vehicleResult.slugs.map((s) => s.toUpperCase()).join(' vs ')}`}
+          </h1>
+          <p className="text-xs text-slate-600">
+            Exported on {new Date().toLocaleDateString()} · Not an official Hyundai specification sheet — compiled from user-uploaded brochures.
+          </p>
+        </div>
+      ) : null}
+
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Compare</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Comparison Studio
+          </h1>
           <p className="text-sm text-slate-600">
-            Side-by-side brochure comparisons with highlighted differences and source citations.
+            Side-by-side brochure comparisons with variant scoping, saved snapshots, PDF export, and
+            source citations.
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-slate-300 bg-white p-1">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setSubTab('vehicles')}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-              subTab === 'vehicles' ? 'bg-sky-600 text-white' : 'text-slate-700 hover:bg-slate-50'
-            }`}
+            onClick={() => setShowSavedList((v) => !v)}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
-            Compare vehicles
+            Saved comparisons ({savedComparisons.length})
           </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('variants')}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-              subTab === 'variants' ? 'bg-sky-600 text-white' : 'text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            Compare variants
-          </button>
+
+          <div className="inline-flex rounded-lg border border-slate-300 bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setSubTab('vehicles')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium ${
+                subTab === 'vehicles' ? 'bg-sky-600 text-white' : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              Compare vehicles
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('variants')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium ${
+                subTab === 'variants' ? 'bg-sky-600 text-white' : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              Compare variants
+            </button>
+          </div>
         </div>
       </div>
 
+      {showSavedList ? (
+        <div className="no-print rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900">Saved comparisons</h2>
+            <button
+              type="button"
+              onClick={() => setShowSavedList(false)}
+              className="text-xs text-slate-500 hover:text-slate-700"
+            >
+              Close
+            </button>
+          </div>
+          {savedComparisons.length === 0 ? (
+            <p className="text-xs text-slate-500">No saved comparisons yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {savedComparisons.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-900">
+                      {item.title || item.payload?.slugs?.join(' vs ')}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {item.payload?.slugs?.map((s) => s.toUpperCase()).join(' vs ')} ·{' '}
+                      {new Date(item.created_at).toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenSavedComparison(item.id)}
+                      className="rounded border border-sky-300 bg-sky-50 px-2.5 py-1 font-medium text-sky-800 hover:bg-sky-100"
+                    >
+                      Open
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteSavedComparison(item.id)}
+                      className="rounded border border-rose-200 bg-white px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-50"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
+
       {subTab === 'vehicles' ? (
         <div className="space-y-5">
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+          <div className="no-print space-y-4 rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-900">
                 1. Pick 2–3 indexed vehicles
@@ -247,6 +415,39 @@ export function ComparePage() {
                   </button>
                 );
               })}
+            </div>
+
+            <div>
+              <h2 className="mb-2 text-sm font-semibold text-slate-900">
+                Optional: filter by extracted variant per model
+              </h2>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {selectedSlugs.map((slug) => {
+                  const variants = variantsBySlug[slug] ?? [];
+                  return (
+                    <label key={slug} className="block space-y-1 text-xs">
+                      <span className="font-medium text-slate-700 capitalize">
+                        Hyundai {slug} variant
+                      </span>
+                      <select
+                        aria-label={`Variant filter for ${slug}`}
+                        value={variantFilters[slug] ?? ''}
+                        onChange={(e) =>
+                          setVariantFilters((prev) => ({ ...prev, [slug]: e.target.value }))
+                        }
+                        className="block w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      >
+                        <option value="">All variants</option>
+                        {variants.map((vName) => (
+                          <option key={vName} value={vName}>
+                            {vName}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
 
             <div>
@@ -302,8 +503,27 @@ export function ComparePage() {
 
           {vehicleResult ? (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1.5">
+              {documentsChangedNotice ? (
+                <div
+                  role="alert"
+                  className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900"
+                >
+                  <span>
+                    <strong>Documents changed since this was saved:</strong> Uploaded brochures or
+                    indexes have changed. Re-run comparison to refresh with the latest documents.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleRunVehicleCompare(vehicleResult.slugs)}
+                    className="rounded border border-amber-400 bg-white px-2.5 py-1 font-medium text-amber-900 hover:bg-amber-100"
+                  >
+                    Re-run comparison
+                  </button>
+                </div>
+              ) : null}
+
+              <div className="no-print flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(['all', 'differences', 'common', 'missing'] as const).map((f) => (
                     <button
                       key={f}
@@ -318,11 +538,76 @@ export function ComparePage() {
                       {f}
                     </button>
                   ))}
+                  <select
+                    aria-label="Filter by category"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value as VehicleCategoryKey | 'all')}
+                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700"
+                  >
+                    <option value="all">All categories</option>
+                    {vehicleResult.categories.map((c) => (
+                      <option key={c} value={c}>
+                        {CATEGORY_TABS.find((t) => t.key === c)?.label ?? c}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <span className="text-xs text-slate-500">
-                  Showing {filteredRows.length} of {vehicleResult.rows.length} rows
-                </span>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-slate-500">
+                    Showing {filteredRows.length} of {vehicleResult.rows.length} rows
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSaveTitle(
+                        `${vehicleResult.slugs.map((s) => s.toUpperCase()).join(' vs ')} Comparison`,
+                      );
+                      setShowSaveDialog(true);
+                    }}
+                    className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Save comparison
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                  >
+                    Export as PDF
+                  </button>
+                </div>
               </div>
+
+              {showSaveDialog ? (
+                <div className="no-print flex flex-wrap items-end gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4">
+                  <label className="flex-1 space-y-1 text-xs">
+                    <span className="font-semibold text-slate-800">Comparison title</span>
+                    <input
+                      type="text"
+                      value={saveTitle}
+                      onChange={(e) => setSaveTitle(e.target.value)}
+                      placeholder="e.g. Alcazar Signature vs Creta SX(O)"
+                      className="block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={savingComparison}
+                    onClick={() => void handleSaveComparison()}
+                    className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+                  >
+                    {savingComparison ? 'Saving…' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSaveDialog(false)}
+                    className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : null}
 
               <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
                 <table className="min-w-full divide-y divide-slate-200 text-xs">
@@ -436,6 +721,20 @@ export function ComparePage() {
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">
                     {vehicleResult.missingInformation.map((m) => (
                       <li key={m}>{m}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {vehicleResult.allCitations.length > 0 ? (
+                <div className="print-only mt-4 rounded-xl border border-slate-300 p-3 text-xs">
+                  <h3 className="font-semibold text-slate-900">Document Sources</h3>
+                  <ul className="mt-1 space-y-0.5 text-slate-700">
+                    {vehicleResult.allCitations.map((c) => (
+                      <li key={c.sourceId}>
+                        [{c.sourceId}] {c.documentName} ({c.vehicleModel ?? 'Hyundai'}
+                        {c.pageStart != null ? `, p.${c.pageStart}` : ''})
+                      </li>
                     ))}
                   </ul>
                 </div>

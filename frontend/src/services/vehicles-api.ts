@@ -128,6 +128,7 @@ export type ComparisonRow = {
 export type VehicleComparisonResponse = {
   slugs: string[];
   categories: VehicleCategoryKey[];
+  variantFilters?: Record<string, string>;
   notIndexedSlugs: string[];
   rows: ComparisonRow[];
   commonFeatures: string[];
@@ -211,12 +212,17 @@ export function fetchVehicleVariants(
 export function runVehicleComparison(body: {
   slugs: string[];
   categories: VehicleCategoryKey[];
+  variantFilters?: Record<string, string>;
   refresh?: boolean;
 }): Promise<VehicleComparisonResponse> {
-  return apiFetch('/api/comparison', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
+  return apiFetch(
+    '/api/comparison',
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+    90_000,
+  );
 }
 
 export function runVariantComparison(body: {
@@ -224,8 +230,58 @@ export function runVariantComparison(body: {
   variants: string[];
   refresh?: boolean;
 }): Promise<VariantComparisonResponse> {
-  return apiFetch('/api/comparison/variants', {
+  return apiFetch(
+    '/api/comparison/variants',
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+    60_000,
+  );
+}
+
+export type SavedComparisonRow = {
+  id: string;
+  user_id: string;
+  title: string | null;
+  payload: VehicleComparisonResponse;
+  created_at: string;
+  updated_at: string;
+};
+
+export function saveVehicleComparison(body: {
+  title: string;
+  payload: VehicleComparisonResponse;
+}): Promise<{ item: SavedComparisonRow }> {
+  return apiFetch('/api/comparison/save', {
     method: 'POST',
     body: JSON.stringify(body),
+  });
+}
+
+export function listSavedComparisons(
+  page = 1,
+  pageSize = 20,
+): Promise<{
+  items: SavedComparisonRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+}> {
+  return apiFetch(`/api/comparison/saved?page=${page}&pageSize=${pageSize}`);
+}
+
+export function fetchSavedComparison(id: string): Promise<{
+  item: SavedComparisonRow;
+  documentsChanged: boolean;
+  savedSourceHash: string;
+  currentSourceHash: string;
+}> {
+  return apiFetch(`/api/comparison/saved/${id}`);
+}
+
+export function deleteSavedComparison(id: string): Promise<{ deleted: true }> {
+  return apiFetch(`/api/comparison/saved/${id}`, {
+    method: 'DELETE',
   });
 }

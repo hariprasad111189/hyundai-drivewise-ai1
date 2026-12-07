@@ -6,6 +6,7 @@ import { ChatPage } from '@/pages/ChatPage';
 import { ComparePage } from '@/pages/ComparePage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
+import { FinderPage } from '@/pages/FinderPage';
 import { LandingPage } from '@/pages/LandingPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SearchTestPage } from '@/pages/SearchTestPage';
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/vehicles" element={<VehiclesPage />} />
           <Route path="/vehicles/:slug" element={<VehicleDetailPage />} />
           <Route path="/compare" element={<ComparePage />} />
+          <Route path="/finder" element={<FinderPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/documents/search-test" element={<SearchTestPage />} />
           <Route path="/profile" element={<ProfilePage />} />

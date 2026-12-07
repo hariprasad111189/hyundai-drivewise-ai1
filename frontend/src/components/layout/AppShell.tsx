@@ -16,7 +16,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'AI Consultant', to: '/chat' },
   { label: 'Vehicle Explorer', to: '/vehicles' },
   { label: 'Compare', to: '/compare' },
-  { label: 'Smart Car Finder', comingSoon: true },
+  { label: 'Smart Car Finder', to: '/finder' },
   { label: 'Brochure Library', to: '/documents' },
   { label: 'Garage', comingSoon: true },
   { label: 'History', comingSoon: true },
@@ -86,7 +86,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
   return (
     <div className="flex min-h-svh bg-slate-100 text-slate-900">
-      <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-slate-950 text-slate-100 lg:flex lg:flex-col">
+      <aside className="no-print hidden w-64 shrink-0 border-r border-slate-200 bg-slate-950 text-slate-100 lg:flex lg:flex-col">
         <div className="border-b border-slate-800 px-4 py-5">
           <Link to="/dashboard" className="text-sm font-semibold tracking-[0.18em] text-sky-300 uppercase">
             DriveWise
@@ -125,7 +125,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+        <header className="no-print flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
           <button
             type="button"
             className="rounded-md border border-slate-200 p-2 text-slate-700 lg:hidden"
@@ -171,7 +171,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children ?? <Outlet />}</main>
+        <main className="flex-1 p-4 sm:p-6 print:p-0">{children ?? <Outlet />}</main>
       </div>
     </div>
   );
