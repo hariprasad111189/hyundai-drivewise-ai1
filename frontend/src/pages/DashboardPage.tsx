@@ -8,6 +8,7 @@ import {
   MessageSquareText,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AnimatedGauge, CountUp, Stagger, StaggerItem } from '@/components/motion';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -117,41 +118,63 @@ export function DashboardPage() {
 
       {dash ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="Brochures"
-              value={String(dash.totals.documents)}
-              sub={`${dash.totals.completed} completed · ${dash.totals.failed} failed`}
-              icon={<FileText className="size-4" />}
-            />
-            <StatCard
-              label="Pages & Chunks"
-              value={`${dash.extractedPages} / ${dash.indexedChunks}`}
-              sub={`${dash.embeddedChunks} embedded`}
-              icon={<Compass className="size-4" />}
-            />
-            <StatCard
-              label="Saved Comparisons"
-              value={String(dash.savedComparisonsCount)}
-              sub={formatBytes(dash.storageBytes)}
-              icon={<GitCompareArrows className="size-4" />}
-            />
-            <StatCard
-              label="AI Requests (7d)"
-              value={String(dash.aiRequestsLast7Days)}
-              sub={dash.embeddingModels.join(', ') || 'No embeddings yet'}
-              icon={<MessageSquareText className="size-4" />}
-            />
-          </div>
+          <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StaggerItem>
+              <StatCard
+                label="Brochures"
+                value={<CountUp value={dash.totals.documents} />}
+                sub={`${dash.totals.completed} completed · ${dash.totals.failed} failed`}
+                icon={<FileText className="size-4" />}
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <StatCard
+                label="Pages & Chunks"
+                value={
+                  <>
+                    <CountUp value={dash.extractedPages} /> / <CountUp value={dash.indexedChunks} />
+                  </>
+                }
+                sub={`${dash.embeddedChunks} embedded`}
+                icon={<Compass className="size-4" />}
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <StatCard
+                label="Saved Comparisons"
+                value={<CountUp value={dash.savedComparisonsCount} />}
+                sub={formatBytes(dash.storageBytes)}
+                icon={<GitCompareArrows className="size-4" />}
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <StatCard
+                label="AI Requests (7d)"
+                value={<CountUp value={dash.aiRequestsLast7Days} />}
+                sub={dash.embeddingModels.join(', ') || 'No embeddings yet'}
+                icon={<MessageSquareText className="size-4" />}
+              />
+            </StaggerItem>
+          </Stagger>
 
           {checklist.length > 0 && completedSteps < checklist.length ? (
             <SectionCard
               title="Getting started"
               description="Complete these workspace steps using real documents in your account."
               actions={
-                <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
-                  {completedSteps} / {checklist.length} done
-                </span>
+                <div className="flex items-center gap-3">
+                  <AnimatedGauge
+                    value={completedSteps}
+                    max={checklist.length}
+                    label="Progress"
+                    valueLabel={`${completedSteps}/${checklist.length}`}
+                    size={54}
+                    strokeWidth={5}
+                  />
+                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                    {completedSteps} / {checklist.length} done
+                  </span>
+                </div>
               }
             >
               <ul className="grid gap-2.5 sm:grid-cols-2">

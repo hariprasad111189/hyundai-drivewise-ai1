@@ -22,6 +22,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import { PageTransition } from '@/components/motion';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
@@ -128,10 +129,10 @@ function SidebarNav({
                   aria-label={collapsed ? item.label : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150',
                       collapsed ? 'justify-center px-2' : '',
                       isActive
-                        ? 'bg-sky-500/15 text-sky-200 ring-1 ring-sky-400/25'
+                        ? 'bg-sky-500/15 text-sky-200 ring-1 ring-sky-400/35 shadow-[0_0_16px_-4px_rgba(56,189,248,0.5)]'
                         : 'text-slate-300 hover:bg-slate-800/80 hover:text-white',
                     )
                   }
@@ -385,7 +386,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </header>
 
         <main id="app-main" className="min-w-0 flex-1 p-4 sm:p-6 print:p-0">
-          {children ?? <Outlet />}
+          <PageTransition routeKey={location.pathname}>
+            {children ?? <Outlet />}
+          </PageTransition>
         </main>
 
         <footer className="no-print border-t border-border bg-card/50 px-4 py-3 text-center text-[11px] text-muted-foreground sm:px-6 lg:hidden">

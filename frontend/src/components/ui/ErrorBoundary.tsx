@@ -29,10 +29,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     }
 
     return (
-      <div className="flex min-h-svh items-center justify-center bg-background p-6 text-foreground">
+      <div className="cockpit-grid flex min-h-svh items-center justify-center bg-background p-6 text-foreground">
         <div
           role="alert"
-          className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-lg"
+          className="hud-glow w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center"
         >
           <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
             <AlertTriangle className="size-6" aria-hidden />

@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
 import { ArrowLeft, Compass } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { FadeIn } from '@/components/motion';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -7,15 +8,15 @@ export function NotFoundPage() {
   useDocumentTitle('Page Not Found');
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-background px-6 py-12 text-foreground">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
+    <div className="cockpit-grid relative flex min-h-svh flex-col items-center justify-center bg-background px-6 py-12 text-foreground">
+      <FadeIn className="hud-glow w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center">
         <div className="mx-auto flex w-fit items-center gap-2.5">
           <BrandMark />
           <span className="font-heading text-sm font-semibold tracking-wider text-primary uppercase">
             DriveWise
           </span>
         </div>
-        <div className="mx-auto mt-6 flex size-12 items-center justify-center rounded-full bg-muted text-primary">
+        <div className="mx-auto mt-6 flex size-12 items-center justify-center rounded-full border border-sky-400/30 bg-sky-500/10 text-primary">
           <Compass className="size-6" aria-hidden />
         </div>
         <p className="mt-4 font-mono text-xs font-semibold tracking-widest text-muted-foreground uppercase">
@@ -42,7 +43,7 @@ export function NotFoundPage() {
             Open Dashboard
           </Link>
         </div>
-      </div>
+      </FadeIn>
     </div>
   );
 }

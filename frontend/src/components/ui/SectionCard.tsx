@@ -19,7 +19,7 @@ export function SectionCard({
   return (
     <section
       className={cn(
-        'rounded-xl border border-border bg-card text-card-foreground shadow-xs',
+        'rounded-2xl border border-border bg-card text-card-foreground shadow-(--shadow-card)',
         className,
       )}
     >

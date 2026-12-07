@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { AnimatedGauge, FadeIn } from '@/components/motion';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EvidenceBadge } from '@/features/chatbot/EvidenceBadge';
@@ -112,13 +113,24 @@ export function TestLabPage() {
 
       {/* Scoreboard & Results */}
       {activeRun ? (
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xs">
+        <FadeIn className="space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-(--shadow-card)">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-            <div>
-              <h2 className="text-base font-semibold text-foreground">Run Scoreboard</h2>
-              <p className="text-xs text-muted-foreground">
-                Completed {activeRun.finished_at ? new Date(activeRun.finished_at).toLocaleString() : '—'}
-              </p>
+            <div className="flex items-center gap-4">
+              <AnimatedGauge
+                value={activeRun.passed}
+                max={Math.max(activeRun.total, 1)}
+                label="Pass Rate"
+                valueLabel={`${activeRun.passed}/${activeRun.total}`}
+                tone={activeRun.failed > 0 ? 'amber' : 'emerald'}
+                size={68}
+                strokeWidth={6}
+              />
+              <div>
+                <h2 className="text-base font-semibold text-foreground">Run Scoreboard</h2>
+                <p className="text-xs text-muted-foreground">
+                  Completed {activeRun.finished_at ? new Date(activeRun.finished_at).toLocaleString() : '—'}
+                </p>
+              </div>
             </div>
             <div className="flex flex-wrap gap-2 text-xs font-semibold">
               <span className="rounded-lg bg-muted px-3 py-1.5 text-foreground">
@@ -188,7 +200,7 @@ export function TestLabPage() {
               </div>
             ))}
           </div>
-        </div>
+        </FadeIn>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">

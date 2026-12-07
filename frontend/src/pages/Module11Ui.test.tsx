@@ -142,7 +142,7 @@ describe('Module 11 UI Components & Pages', () => {
     expect(await screen.findByText('1 / 4 done')).toBeInTheDocument();
   });
 
-  it('persists light/dark theme toggle in localStorage', async () => {
+  it('persists dark-default theme toggle in localStorage', async () => {
     window.localStorage.removeItem('drivewise-theme');
     const user = userEvent.setup();
     render(
@@ -152,9 +152,24 @@ describe('Module 11 UI Components & Pages', () => {
     );
 
     const btn = screen.getByRole('button', { name: /theme:/ });
-    expect(btn).toHaveTextContent('theme:light');
-    await user.click(btn);
     expect(btn).toHaveTextContent('theme:dark');
-    expect(window.localStorage.getItem('drivewise-theme')).toBe('dark');
+    await user.click(btn);
+    expect(btn).toHaveTextContent('theme:light');
+    expect(window.localStorage.getItem('drivewise-theme')).toBe('light');
+  });
+
+  it('passes axe audit on LoginPage in both light and dark themes', async () => {
+    for (const mode of ['light', 'dark'] as const) {
+      window.localStorage.setItem('drivewise-theme', mode);
+      const { container, unmount } = render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <LoginPage />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+      await runAxeAudit(container);
+      unmount();
+    }
   });
 });

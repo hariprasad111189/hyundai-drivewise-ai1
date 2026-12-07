@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { FadeIn } from '@/components/motion';
 import { cn } from '@/lib/utils';
 
 export function ConfirmDialog({
@@ -48,13 +49,14 @@ export function ConfirmDialog({
         if (e.target === e.currentTarget && !loading) onCancel();
       }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xl"
-      >
+      <FadeIn duration={0.18} y={8} className="w-full max-w-md">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          aria-describedby={descId}
+          className="w-full rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xl"
+        >
         <h2 id={titleId} className="font-heading text-base font-semibold text-foreground">
           {title}
         </h2>
@@ -85,7 +87,8 @@ export function ConfirmDialog({
             {loading ? 'Working...' : confirmLabel}
           </button>
         </div>
-      </div>
+        </div>
+      </FadeIn>
     </div>
   );
 }
