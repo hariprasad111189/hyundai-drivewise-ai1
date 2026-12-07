@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { SectionCard } from '@/components/ui/SectionCard';
 import { useAuth } from '@/features/authentication/AuthProvider';
@@ -102,10 +103,9 @@ export function ProfilePage() {
             <label htmlFor="full_name" className="block text-sm font-medium text-foreground">
               Full name
             </label>
-            <input
+            <Input
               id="full_name"
               type="text"
-              className="min-h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
               {...register('full_name')}
             />
             {errors.full_name ? (
@@ -175,14 +175,13 @@ export function ProfilePage() {
                 >
                   Type <span className="font-mono font-semibold">DELETE</span> to confirm
                 </label>
-                <input
+                <Input
                   id="delete-confirm-input"
                   type="text"
                   autoComplete="off"
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder="DELETE"
-                  className="min-h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
                 />
               </div>
 

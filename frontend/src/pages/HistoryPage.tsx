@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Input } from '@/components/ui/input';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -85,13 +86,13 @@ export function HistoryPage() {
         }}
         className="flex gap-2"
       >
-        <input
+        <Input
           type="search"
           aria-label="Search conversations by title"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Search conversations by title..."
-          className="min-h-10 flex-1 rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
+          className="flex-1"
         />
         <button
           type="submit"
@@ -137,11 +138,12 @@ export function HistoryPage() {
                       }}
                       className="flex flex-wrap gap-2"
                     >
-                      <input
+                      <Input
+                        size="sm"
                         value={renameTitle}
                         onChange={(e) => setRenameTitle(e.target.value)}
                         aria-label="Rename conversation title"
-                        className="min-h-9 flex-1 rounded border border-input bg-background px-2.5 py-1 text-xs text-foreground"
+                        className="flex-1"
                         autoFocus
                       />
                       <button

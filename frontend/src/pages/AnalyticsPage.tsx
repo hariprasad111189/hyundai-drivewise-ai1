@@ -155,7 +155,7 @@ export function AnalyticsPage() {
             <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
               <h2 className="mb-3 text-sm font-semibold text-foreground">Documents by status</h2>
               {docs.documentsByStatus.length === 0 ? (
-                <p className="py-12 text-center text-xs text-slate-500">No documents uploaded yet.</p>
+                <p className="py-12 text-center text-xs text-muted-foreground">No documents uploaded yet.</p>
               ) : (
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
@@ -174,7 +174,7 @@ export function AnalyticsPage() {
             <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
               <h2 className="mb-3 text-sm font-semibold text-foreground">Chunks by vehicle model</h2>
               {docs.chunksPerModel.length === 0 ? (
-                <p className="py-12 text-center text-xs text-slate-500">No indexed chunks yet.</p>
+                <p className="py-12 text-center text-xs text-muted-foreground">No indexed chunks yet.</p>
               ) : (
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
@@ -196,7 +196,7 @@ export function AnalyticsPage() {
                 AI requests per day ({windowDays}d)
               </h2>
               {ret.requestsPerDay.length === 0 ? (
-                <p className="py-12 text-center text-xs text-slate-500">No AI requests recorded in window.</p>
+                <p className="py-12 text-center text-xs text-muted-foreground">No AI requests recorded in window.</p>
               ) : (
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
@@ -218,7 +218,7 @@ export function AnalyticsPage() {
                 Evidence-status distribution
               </h2>
               {evidenceData.length === 0 ? (
-                <p className="py-12 text-center text-xs text-slate-500">No chat or Test Lab traces in window.</p>
+                <p className="py-12 text-center text-xs text-muted-foreground">No chat or Test Lab traces in window.</p>
               ) : (
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">

@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
 import {
   adminPing,
@@ -29,21 +29,22 @@ export function createAuthRateLimiter(
   });
 }
 
-const authRateLimit = createAuthRateLimiter();
+export function createAuthRouter(authRateLimit: RequestHandler = createAuthRateLimiter()) {
+  const authRouter = Router();
+  authRouter.use('/auth', authRateLimit);
 
-const authRouter = Router();
+  authRouter.get('/auth/me', requireAuth, getMe);
+  authRouter.patch('/auth/me', requireAuth, patchMe);
+  authRouter.delete('/auth/me', requireAuth, deleteMe);
+  authRouter.post('/auth/logout', requireAuth, logout);
 
-authRouter.use(authRateLimit);
+  /** Middleware proof route — not for product UI. */
+  authRouter.get('/protected-ping', requireAuth, protectedPing);
 
-authRouter.get('/auth/me', requireAuth, getMe);
-authRouter.patch('/auth/me', requireAuth, patchMe);
-authRouter.delete('/auth/me', requireAuth, deleteMe);
-authRouter.post('/auth/logout', requireAuth, logout);
+  /** Admin middleware proof route — not for product UI. */
+  authRouter.get('/admin-ping', requireAuth, requireAdmin, adminPing);
 
-/** Middleware proof route — not for product UI. */
-authRouter.get('/protected-ping', requireAuth, protectedPing);
+  return authRouter;
+}
 
-/** Admin middleware proof route — not for product UI. */
-authRouter.get('/admin-ping', requireAuth, requireAdmin, adminPing);
-
-export { authRouter };
+export const authRouter = createAuthRouter();

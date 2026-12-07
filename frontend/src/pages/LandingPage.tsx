@@ -153,7 +153,8 @@ const BENTO_CAPABILITIES = [
   {
     icon: GitCompareArrows,
     title: 'Comparison Studio',
-    description: 'Side-by-side model and trim comparisons with highlighted differences and PDF print.',
+    description:
+      'Side-by-side model and trim comparisons with highlighted differences and PDF print.',
     span: 'lg:col-span-1',
     miniVisual: 'compare',
   },
@@ -315,7 +316,10 @@ export function LandingPage() {
             </span>
           </Link>
 
-          <nav aria-label="Primary landing navigation" className="hidden items-center gap-6 md:flex">
+          <nav
+            aria-label="Primary landing navigation"
+            className="hidden items-center gap-6 md:flex"
+          >
             {NAV_LINKS.map((item) => (
               <a
                 key={item.href}

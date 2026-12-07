@@ -3,7 +3,7 @@ import express, { type Express } from 'express';
 import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAuthRateLimiter } from '../../src/routes/auth.routes.js';
+import { createAuthRateLimiter, createAuthRouter } from '../../src/routes/auth.routes.js';
 import { createChatRateLimiter } from '../../src/routes/chat.routes.js';
 import { createUploadRateLimiter } from '../../src/routes/documents.routes.js';
 import { createTestLabRateLimiter } from '../../src/routes/testlab.routes.js';
@@ -410,6 +410,24 @@ describe('Security hardening verification suite', () => {
     }
   });
 
+  it('applies the auth rate limit only to authentication endpoints', async () => {
+    const miniApp = express();
+    miniApp.use('/api', createAuthRouter(createAuthRateLimiter(1)));
+    miniApp.get('/api/vehicles', (_req, res) => res.json({ ok: true }));
+
+    expect((await request(miniApp).get('/api/vehicles')).status).toBe(200);
+    expect((await request(miniApp).get('/api/vehicles')).status).toBe(200);
+
+    const firstAuthRequest = await request(miniApp).get('/api/auth/me');
+    expect(firstAuthRequest.status).toBe(401);
+
+    const limitedAuthRequest = await request(miniApp).get('/api/auth/me');
+    expect(limitedAuthRequest.status).toBe(429);
+    expect(limitedAuthRequest.body.error.message).toBe(
+      'Too many authentication requests, please try again later',
+    );
+  });
+
   it('enforces multi-origin CORS allowlist, rejects evil origins and wildcards, and emits security headers', async () => {
     const { loadEnv } = await import('../../src/config/env.js');
 
@@ -525,33 +543,71 @@ describe('Security hardening verification suite', () => {
     process.env.GEMINI_API_KEY = 'dummy-gemini-key';
 
     try {
-      const { errorHandler: prodErrorHandler } = await import('../../src/middleware/error-handler.js');
-      const jsonSpy = vi.fn();
-      const statusSpy = vi.fn(() => ({ json: jsonSpy }));
-      const res = { status: statusSpy } as unknown as express.Response;
-      const err = new Error(
-        'select * from auth.users failed: postgres://user:secret@db.internal:5432/postgres key=AIzaSySecret123456789',
-      );
-      err.stack = 'Error: secret\n    at internal/db.ts:42:10';
+      const { AppError, errorHandler: prodErrorHandler } =
+        await import('../../src/middleware/error-handler.js');
+      const { logger: prodLogger } = await import('../../src/utils/logger.js');
+      const errorLogSpy = vi.spyOn(prodLogger, 'error');
+      const warningLogSpy = vi.spyOn(prodLogger, 'warn');
+      try {
+        const jsonSpy = vi.fn();
+        const statusSpy = vi.fn(() => ({ json: jsonSpy }));
+        const res = { status: statusSpy } as unknown as express.Response;
+        const err = new Error(
+          'select * from auth.users failed: postgres://user:secret@db.internal:5432/postgres key=AIzaSySecret123456789',
+        );
+        err.stack = 'Error: secret\n    at internal/db.ts:42:10';
 
-      prodErrorHandler(
-        err,
-        { requestId: 'req-sec-1' } as unknown as express.Request,
-        res,
-        vi.fn(),
-      );
+        prodErrorHandler(
+          err,
+          { requestId: 'req-sec-1' } as unknown as express.Request,
+          res,
+          vi.fn(),
+        );
 
-      const body = jsonSpy.mock.calls[0]?.[0] as {
-        success: boolean;
-        error: { code: string; message: string; stack?: string };
-      };
-      expect(statusSpy).toHaveBeenCalledWith(500);
-      expect(body.success).toBe(false);
-      expect(body.error.code).toBe('INTERNAL_SERVER_ERROR');
-      expect(body.error.message).toBe('An unexpected error occurred');
-      expect(body.error.stack).toBeUndefined();
-      expect(JSON.stringify(body)).not.toContain('postgres://');
-      expect(JSON.stringify(body)).not.toContain('db.ts:42');
+        const body = jsonSpy.mock.calls[0]?.[0] as {
+          success: boolean;
+          error: { code: string; message: string; stack?: string };
+        };
+        expect(statusSpy).toHaveBeenCalledWith(500);
+        expect(body.success).toBe(false);
+        expect(body.error.code).toBe('INTERNAL_SERVER_ERROR');
+        expect(body.error.message).toBe('An unexpected error occurred');
+        expect(body.error.stack).toBeUndefined();
+        expect(JSON.stringify(body)).not.toContain('postgres://');
+        expect(JSON.stringify(body)).not.toContain('db.ts:42');
+
+        const errorLog = JSON.stringify(errorLogSpy.mock.calls);
+        expect(errorLogSpy).toHaveBeenCalledWith(
+          { requestId: 'req-sec-1', errorType: 'Error' },
+          'Unhandled internal error',
+        );
+        expect(errorLog).not.toContain('postgres://');
+        expect(errorLog).not.toContain('AIzaSySecret123456789');
+        expect(errorLog).not.toContain('db.ts:42');
+
+        const appError = new AppError(400, 'VALIDATION_ERROR', 'Bearer app-secret-token');
+        const appErrorResponse = { status: statusSpy } as unknown as express.Response;
+        prodErrorHandler(
+          appError,
+          { requestId: 'req-sec-2' } as unknown as express.Request,
+          appErrorResponse,
+          vi.fn(),
+        );
+        const warningLog = JSON.stringify(warningLogSpy.mock.calls);
+        expect(warningLogSpy).toHaveBeenCalledWith(
+          {
+            requestId: 'req-sec-2',
+            code: 'VALIDATION_ERROR',
+            statusCode: 400,
+            retryable: undefined,
+          },
+          'Handled application error',
+        );
+        expect(warningLog).not.toContain('app-secret-token');
+      } finally {
+        errorLogSpy.mockRestore();
+        warningLogSpy.mockRestore();
+      }
     } finally {
       process.env = saved;
       vi.resetModules();

@@ -1,5 +1,7 @@
 import { useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { ApiError } from '@/services/api';
 import { uploadDocument, type DocumentCategory, type VehicleModel } from '@/services/documents-api';
 
@@ -128,21 +130,21 @@ export function UploadDialog({ open, onClose, onUploaded }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]">
       <div
         role="dialog"
-        aria-modal
+        aria-modal="true"
         aria-labelledby="upload-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card text-card-foreground shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 id="upload-title" className="text-lg font-semibold text-slate-900">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <h2 id="upload-title" className="text-lg font-semibold text-foreground">
             Upload brochure
           </h2>
           <button
             type="button"
             onClick={close}
-            className="rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100"
+            className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
             disabled={submitting}
           >
             Close
@@ -158,13 +160,15 @@ export function UploadDialog({ open, onClose, onUploaded }: Props) {
             onDragLeave={() => setDragOver(false)}
             onDrop={onDrop}
             className={`rounded-xl border border-dashed px-4 py-8 text-center transition ${
-              dragOver ? 'border-sky-400 bg-sky-50' : 'border-slate-300 bg-slate-50'
+              dragOver
+                ? 'border-primary bg-accent/50'
+                : 'border-border bg-muted/40'
             }`}
           >
-            <p className="text-sm text-slate-600">Drag and drop a PDF here, or</p>
+            <p className="text-sm text-muted-foreground">Drag and drop a PDF here, or</p>
             <button
               type="button"
-              className="mt-2 rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white"
+              className="mt-2 rounded-lg bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
               onClick={() => inputRef.current?.click()}
             >
               Choose file
@@ -176,77 +180,76 @@ export function UploadDialog({ open, onClose, onUploaded }: Props) {
               className="hidden"
               onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
             />
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-muted-foreground">
               {file ? file.name : `PDF only · max ${MAX_MB}MB`}
             </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Model</span>
-              <select
+              <span className="block font-medium text-foreground">Model</span>
+              <Select
                 value={model}
                 onChange={(e) => setModel(e.target.value as VehicleModel)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2"
               >
                 {MODELS.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Model year</span>
-              <input
+              <span className="block font-medium text-foreground">Model year</span>
+              <Input
                 type="number"
                 min={2015}
                 max={2035}
                 value={modelYear}
                 onChange={(e) => setModelYear(e.target.value)}
                 placeholder="Optional"
-                className="w-full rounded-md border border-slate-300 px-3 py-2"
               />
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Category</span>
-              <select
+              <span className="block font-medium text-foreground">Category</span>
+              <Select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as DocumentCategory)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2"
               >
                 {CATEGORIES.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Display name</span>
-              <input
+              <span className="block font-medium text-foreground">Display name</span>
+              <Input
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Optional"
-                className="w-full rounded-md border border-slate-300 px-3 py-2"
               />
             </label>
           </div>
 
           {clientError ? (
-            <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+            <p
+              className="rounded-lg border border-rose-500/30 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-200"
+              role="alert"
+            >
               {clientError}
             </p>
           ) : null}
 
           {progress != null ? (
             <div>
-              <div className="mb-1 flex justify-between text-xs text-slate-500">
+              <div className="mb-1 flex justify-between text-xs text-muted-foreground">
                 <span>Uploading…</span>
                 <span>{progress}%</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-                <div className="h-full bg-sky-500 transition-all" style={{ width: `${progress}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
               </div>
             </div>
           ) : null}
@@ -256,14 +259,14 @@ export function UploadDialog({ open, onClose, onUploaded }: Props) {
               type="button"
               onClick={close}
               disabled={submitting}
-              className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700"
+              className="min-h-10 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-60"
+              className="min-h-10 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {submitting ? 'Uploading…' : 'Upload'}
             </button>

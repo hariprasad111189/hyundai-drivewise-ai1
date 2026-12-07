@@ -43,6 +43,7 @@
 
 ### Logging & Production Error Handling
 - **Pino log redaction** ([`backend/src/utils/logger.ts`](../backend/src/utils/logger.ts)): Redacts `req.headers.authorization`, `req.headers.cookie`, `req.headers["x-api-key"]`, `res.headers["set-cookie"]`, and nested `authorization`, `cookie`, `apikey`, `apiKey`, `api_key`, `token`, `accessToken`, `refreshToken`, `password`, and `secret` fields to `[REDACTED]`. `pinoHttp` custom serializers log only `{ id, method, url, remoteAddress }` and `{ statusCode }` — never request bodies, user prompts, AI answers, or PDF chunk text.
+- **Error-handler log safety** ([`backend/src/middleware/error-handler.ts`](../backend/src/middleware/error-handler.ts)): Handled application errors log only the request ID, error code/status metadata, and a constant message. Unexpected errors log only the request ID, a coarse error type, and a constant message. Raw error objects, messages, stacks, and causes are not passed to Pino by this handler. The production security regression test captures both log calls and asserts synthetic credential and stack markers are absent.
 - **Production error redaction**: In `NODE_ENV=production`, unexpected `500` errors return `"An unexpected error occurred"` with no stack traces, SQL errors, or Supabase internal details; `redactSensitiveText()` strips API keys, `sb_secret_...` keys, JWTs, and Bearer tokens.
 
 ---

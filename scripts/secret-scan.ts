@@ -6,7 +6,6 @@ type Finding = {
   file: string;
   line: number;
   rule: string;
-  sample: string;
 };
 
 const ALLOWED_ENV_FILES = new Set([
@@ -50,11 +49,6 @@ const RULES: Array<{ name: string; regex: RegExp }> = [
   },
 ];
 
-function redactPreview(raw: string): string {
-  if (raw.length <= 10) return '[REDACTED]';
-  return `${raw.slice(0, 6)}...${raw.slice(-4)}`;
-}
-
 function main() {
   const root = process.cwd();
   const stdout = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' });
@@ -77,7 +71,6 @@ function main() {
         file: normalized,
         line: 1,
         rule: 'Tracked .env file (only *.env.example may be tracked)',
-        sample: normalized,
       });
       continue;
     }
@@ -114,7 +107,6 @@ function main() {
             file: normalized,
             line: idx + 1,
             rule: rule.name,
-            sample: redactPreview(hit),
           });
         }
       }
@@ -128,7 +120,7 @@ function main() {
   if (findings.length > 0) {
     console.error(`\nFAILED: Found ${findings.length} potential secret exposure(s):`);
     for (const f of findings) {
-      console.error(`  - ${f.file}:${f.line} [${f.rule}] (${f.sample})`);
+      console.error(`  - ${f.file}:${f.line} [${f.rule}]`);
     }
     process.exit(1);
   }

@@ -40,8 +40,8 @@ export function errorHandler(
 
   if (err instanceof AppError) {
     logger.warn(
-      { err, requestId, code: err.code, statusCode: err.statusCode, retryable: err.retryable },
-      err.message,
+      { requestId, code: err.code, statusCode: err.statusCode, retryable: err.retryable },
+      'Handled application error',
     );
     sendError(res, err.statusCode, err.code, redactSensitiveText(err.message), err.retryable);
     return;
@@ -49,7 +49,10 @@ export function errorHandler(
 
   const rawMessage = err instanceof Error ? err.message : 'Unexpected error';
   const safeMessage = redactSensitiveText(rawMessage);
-  logger.error({ err, requestId }, safeMessage);
+  logger.error(
+    { requestId, errorType: err instanceof Error ? 'Error' : typeof err },
+    'Unhandled internal error',
+  );
 
   const clientMessage =
     env.NODE_ENV === 'production' ? 'An unexpected error occurred' : safeMessage;

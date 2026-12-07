@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Select } from '@/components/ui/select';
 import { StatCard } from '@/components/ui/StatCard';
 import { useAuth } from '@/features/authentication/AuthProvider';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -213,18 +215,19 @@ export function AdminPage() {
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs">
             <label htmlFor="admin-job-status">Status filter:</label>
-            <select
+            <Select
+              size="sm"
               id="admin-job-status"
               value={jobStatusFilter}
               onChange={(e) => setJobStatusFilter(e.target.value)}
-              className="min-h-9 rounded border border-input bg-card px-2.5 py-1 text-xs text-foreground"
+              className="w-auto"
             >
               <option value="">All</option>
               <option value="queued">queued</option>
               <option value="running">running</option>
               <option value="completed">completed</option>
               <option value="failed">failed</option>
-            </select>
+            </Select>
           </div>
           <div className="overflow-x-auto rounded-xl border border-border bg-card p-4 shadow-xs">
             <table className="min-w-full divide-y divide-border text-xs">
@@ -267,13 +270,14 @@ export function AdminPage() {
 
       {tab === 'audit' ? (
         <div className="space-y-3">
-          <input
+          <Input
+            size="sm"
             type="text"
             aria-label="Filter audit logs by action"
             value={auditActionFilter}
             onChange={(e) => setAuditActionFilter(e.target.value)}
             placeholder="Filter by action (e.g. admin., recommendation.)"
-            className="min-h-9 w-full max-w-sm rounded-lg border border-input bg-card px-3 py-1.5 text-xs text-foreground"
+            className="max-w-sm"
           />
           <div className="overflow-x-auto rounded-xl border border-border bg-card p-4 shadow-xs">
             <table className="min-w-full divide-y divide-border text-xs">

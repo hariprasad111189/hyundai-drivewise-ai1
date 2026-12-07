@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { AnimatedGauge, FadeIn } from '@/components/motion';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Textarea } from '@/components/ui/textarea';
 import { EvidenceBadge } from '@/features/chatbot/EvidenceBadge';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import {
@@ -244,13 +245,13 @@ export function TestLabPage() {
             className="space-y-3 rounded-xl border border-border bg-card p-5 text-xs"
           >
             <h2 className="text-sm font-semibold text-foreground">Custom Probe Question</h2>
-            <textarea
+            <Textarea
               rows={3}
               aria-label="Custom probe question"
               value={customQuestion}
               onChange={(e) => setCustomQuestion(e.target.value)}
               placeholder="Ask an unsupported or grounded question to test..."
-              className="w-full rounded-lg border border-input bg-background p-2.5 text-xs text-foreground"
+              className="text-xs"
             />
             <label className="flex items-center gap-2 text-foreground">
               <input

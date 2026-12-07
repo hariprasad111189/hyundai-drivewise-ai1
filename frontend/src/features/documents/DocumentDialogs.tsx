@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { ApiError } from '@/services/api';
 import {
   deleteDocument,
@@ -72,16 +74,16 @@ export function PreviewDialog({ document, onClose }: PreviewProps) {
   if (!document) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]">
       <div
         role="dialog"
-        aria-modal
-        className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+        aria-modal="true"
+        className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">{document.display_name}</h2>
-            <p className="text-xs text-slate-500">{document.original_filename}</p>
+            <h2 className="text-lg font-semibold text-foreground">{document.display_name}</h2>
+            <p className="text-xs text-muted-foreground">{document.original_filename}</p>
           </div>
           <div className="flex items-center gap-2">
             {url ? (
@@ -89,7 +91,7 @@ export function PreviewDialog({ document, onClose }: PreviewProps) {
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground hover:bg-muted"
               >
                 Open in new tab
               </a>
@@ -97,21 +99,28 @@ export function PreviewDialog({ document, onClose }: PreviewProps) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100"
+              className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               Close
             </button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 bg-slate-100 p-3">
-          {loading ? <p className="p-6 text-sm text-slate-500">Loading preview…</p> : null}
+        <div className="min-h-0 flex-1 bg-muted/40 p-3">
+          {loading ? <p className="p-6 text-sm text-muted-foreground">Loading preview…</p> : null}
           {error ? (
-            <p className="rounded-md bg-rose-50 p-4 text-sm text-rose-700" role="alert">
+            <p
+              className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-200"
+              role="alert"
+            >
               {error}
             </p>
           ) : null}
           {url ? (
-            <iframe title={`Preview ${document.display_name}`} src={url} className="h-full w-full rounded-md bg-white" />
+            <iframe
+              title={`Preview ${document.display_name}`}
+              src={url}
+              className="h-full w-full rounded-md bg-card"
+            />
           ) : null}
         </div>
       </div>
@@ -174,95 +183,104 @@ export function EditDocumentDialog({ document, onClose, onSaved }: EditProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-      <div role="dialog" aria-modal className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">Edit metadata</h2>
-          <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-lg rounded-2xl border border-border bg-card text-card-foreground shadow-xl"
+      >
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <h2 className="text-lg font-semibold text-foreground">Edit metadata</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
             Close
           </button>
         </div>
         <form onSubmit={(e) => void onSubmit(e)} className="space-y-3 px-5 py-4">
           <label className="block space-y-1 text-sm">
-            <span className="font-medium text-slate-700">Display name</span>
-            <input
+            <span className="block font-medium text-foreground">Display name</span>
+            <Input
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               required
-              className="w-full rounded-md border border-slate-300 px-3 py-2"
             />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Model</span>
-              <select
+              <span className="block font-medium text-foreground">Model</span>
+              <Select
                 value={model}
                 onChange={(e) => setModel(e.target.value as VehicleModel)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2"
               >
                 {MODELS.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Model year</span>
-              <input
+              <span className="block font-medium text-foreground">Model year</span>
+              <Input
                 type="number"
                 min={2015}
                 max={2035}
                 value={modelYear}
                 onChange={(e) => setModelYear(e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2"
               />
             </label>
             <label className="block space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Category</span>
-              <select
+              <span className="block font-medium text-foreground">Category</span>
+              <Select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as DocumentCategory)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2"
               >
                 {CATEGORIES.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block space-y-1 text-sm">
-              <span className="font-medium text-slate-700">Published date</span>
-              <input
+              <span className="block font-medium text-foreground">Published date</span>
+              <Input
                 type="date"
                 value={publishedDate}
                 onChange={(e) => setPublishedDate(e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2"
               />
             </label>
           </div>
           <label className="block space-y-1 text-sm">
-            <span className="font-medium text-slate-700">Variant coverage</span>
-            <input
+            <span className="block font-medium text-foreground">Variant coverage</span>
+            <Input
               value={variantCoverage}
               onChange={(e) => setVariantCoverage(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2"
             />
           </label>
           {error ? (
-            <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+            <p
+              className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-200"
+              role="alert"
+            >
               {error}
             </p>
           ) : null}
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="rounded-md border border-slate-300 px-4 py-2 text-sm">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-10 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
+            >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+              className="min-h-10 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
             >
               {saving ? 'Saving…' : 'Save'}
             </button>
@@ -307,22 +325,30 @@ export function DeleteConfirmDialog({ document, onClose, onDeleted }: DeleteProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-      <div role="dialog" aria-modal className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
-        <h2 className="text-lg font-semibold text-slate-900">Delete document?</h2>
-        <p className="mt-2 text-sm text-slate-600">
-          This permanently removes <strong>{document.display_name}</strong> and its stored PDF. This
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-md rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl"
+      >
+        <h2 className="text-lg font-semibold text-foreground">Delete document?</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          This permanently removes <strong className="text-foreground">{document.display_name}</strong> and its stored PDF. This
           cannot be undone.
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-md border border-slate-300 px-4 py-2 text-sm">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-10 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
+          >
             Cancel
           </button>
           <button
             type="button"
             disabled={deleting}
             onClick={() => void onConfirm()}
-            className="rounded-md bg-rose-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+            className="min-h-10 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-60"
           >
             {deleting ? 'Deleting…' : 'Delete'}
           </button>
@@ -365,40 +391,47 @@ export function HistoryDrawer({ document, onClose }: HistoryProps) {
   if (!document) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/40">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]">
       <button type="button" className="flex-1" aria-label="Close history" onClick={onClose} />
-      <aside className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <aside className="flex h-full w-full max-w-md flex-col border-l border-border bg-card text-card-foreground shadow-xl">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Processing history</h2>
-            <p className="text-xs text-slate-500">{document.display_name}</p>
+            <h2 className="text-lg font-semibold text-foreground">Processing history</h2>
+            <p className="text-xs text-muted-foreground">{document.display_name}</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
             Close
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-5">
-          {loading ? <p className="text-sm text-slate-500">Loading…</p> : null}
+          {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
           {error ? (
-            <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+            <p
+              className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-200"
+              role="alert"
+            >
               {error}
             </p>
           ) : null}
           {!loading && !error && jobs.length === 0 ? (
-            <p className="text-sm text-slate-500">No processing jobs yet.</p>
+            <p className="text-sm text-muted-foreground">No processing jobs yet.</p>
           ) : null}
           <ul className="space-y-3">
             {jobs.map((job) => (
-              <li key={job.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+              <li key={job.id} className="rounded-xl border border-border bg-background/60 p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-slate-800">{job.status}</span>
-                  <span className="text-xs text-slate-500">attempt {job.attempt}</span>
+                  <span className="font-medium text-foreground">{job.status}</span>
+                  <span className="text-xs text-muted-foreground">attempt {job.attempt}</span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {new Date(job.created_at).toLocaleString()}
                 </p>
                 {job.error_message ? (
-                  <p className="mt-2 text-xs text-rose-600">{job.error_message}</p>
+                  <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">{job.error_message}</p>
                 ) : null}
               </li>
             ))}

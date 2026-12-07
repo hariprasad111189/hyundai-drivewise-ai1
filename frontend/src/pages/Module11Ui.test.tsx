@@ -14,6 +14,7 @@ import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
+import { fetchGarageSummary } from '@/services/garage-api';
 
 vi.mock('@/features/authentication/AuthProvider', () => ({
   useAuth: () => ({
@@ -140,6 +141,25 @@ describe('Module 11 UI Components & Pages', () => {
       expect(screen.getByText('Welcome back, Asha')).toBeInTheDocument();
     });
     expect(await screen.findByText('1 / 4 done')).toBeInTheDocument();
+    expect(screen.getByText('PDF pages extracted')).toBeInTheDocument();
+    expect(screen.getByText('Search chunks')).toBeInTheDocument();
+    expect(screen.queryByText('gemini-embedding-001')).not.toBeInTheDocument();
+  });
+
+  it('does not show empty saved-item states when the garage request fails', async () => {
+    vi.mocked(fetchGarageSummary).mockRejectedValueOnce(new Error('Temporary service issue'));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <DashboardPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Unable to load saved items')).toBeInTheDocument();
+    expect(screen.queryByText('No saved comparisons yet.')).not.toBeInTheDocument();
+    expect(screen.queryByText('No recently viewed models yet.')).not.toBeInTheDocument();
   });
 
   it('persists dark-default theme toggle in localStorage', async () => {

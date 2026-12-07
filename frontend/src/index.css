@@ -188,6 +188,55 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
+
+  input:not([type='file']):not([type='checkbox']):not([type='radio']):not([type='hidden']),
+  textarea,
+  select {
+    color: var(--foreground);
+    background-color: var(--background);
+    caret-color: var(--primary);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+
+  input::selection,
+  textarea::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  input:disabled,
+  textarea:disabled,
+  select:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--primary);
+  }
+
+  select option {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--foreground);
+    -webkit-box-shadow: 0 0 0 1000px var(--background) inset;
+    box-shadow: 0 0 0 1000px var(--background) inset;
+    caret-color: var(--primary);
+    transition: background-color 5000s ease-in-out 0s;
+  }
 }
 
 /* Cockpit HUD textures & CSS-only marquee */

@@ -102,7 +102,7 @@ export function DashboardPage() {
         }
       />
 
-      {dashQuery.isLoading ? <LoadingSkeleton variant="cards" count={4} label="Loading dashboard stats" /> : null}
+      {dashQuery.isLoading ? <LoadingSkeleton variant="cards" count={5} label="Loading dashboard overview" /> : null}
 
       {dashQuery.isError ? (
         <ErrorState
@@ -116,26 +116,42 @@ export function DashboardPage() {
         />
       ) : null}
 
+      {garageQuery.isError ? (
+        <ErrorState
+          title="Unable to load saved items"
+          message={
+            garageQuery.error instanceof Error
+              ? garageQuery.error.message
+              : 'Unable to load saved comparisons and recently viewed vehicles'
+          }
+          onRetry={() => void garageQuery.refetch()}
+        />
+      ) : null}
+
       {dash ? (
         <>
-          <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <StaggerItem>
               <StatCard
                 label="Brochures"
                 value={<CountUp value={dash.totals.documents} />}
-                sub={`${dash.totals.completed} completed · ${dash.totals.failed} failed`}
+                sub={`${dash.totals.completed} ready · ${dash.totals.processing} processing · ${dash.totals.failed} failed`}
                 icon={<FileText className="size-4" />}
               />
             </StaggerItem>
             <StaggerItem>
               <StatCard
-                label="Pages & Chunks"
-                value={
-                  <>
-                    <CountUp value={dash.extractedPages} /> / <CountUp value={dash.indexedChunks} />
-                  </>
-                }
-                sub={`${dash.embeddedChunks} embedded`}
+                label="PDF pages extracted"
+                value={<CountUp value={dash.extractedPages} />}
+                sub="Pages read from your brochures"
+                icon={<Compass className="size-4" />}
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <StatCard
+                label="Search chunks"
+                value={<CountUp value={dash.indexedChunks} />}
+                sub={`${dash.embeddedChunks} vector embeddings ready`}
                 icon={<Compass className="size-4" />}
               />
             </StaggerItem>
@@ -143,15 +159,15 @@ export function DashboardPage() {
               <StatCard
                 label="Saved Comparisons"
                 value={<CountUp value={dash.savedComparisonsCount} />}
-                sub={formatBytes(dash.storageBytes)}
+                sub="Comparison snapshots saved"
                 icon={<GitCompareArrows className="size-4" />}
               />
             </StaggerItem>
             <StaggerItem>
               <StatCard
-                label="AI Requests (7d)"
+                label="AI requests (last 7 days)"
                 value={<CountUp value={dash.aiRequestsLast7Days} />}
-                sub={dash.embeddingModels.join(', ') || 'No embeddings yet'}
+                sub="Recorded requests from your account"
                 icon={<MessageSquareText className="size-4" />}
               />
             </StaggerItem>
@@ -218,8 +234,12 @@ export function DashboardPage() {
             {/* Recent uploads */}
             <SectionCard
               title="Recent Uploads"
+              description={`Brochure storage used: ${formatBytes(dash.storageBytes)}.`}
               actions={
-                <Link to="/documents" className="text-xs font-semibold text-primary hover:underline">
+                <Link
+                  to="/documents"
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
                   View all
                 </Link>
               }
@@ -287,7 +307,11 @@ export function DashboardPage() {
               }
             >
               {(garage?.savedComparisons ?? []).length === 0 ? (
-                <p className="text-xs text-muted-foreground">No saved comparisons yet.</p>
+                <p className="text-xs text-muted-foreground">
+                  {garageQuery.isError
+                    ? 'Saved comparisons could not be loaded.'
+                    : 'No saved comparisons yet.'}
+                </p>
               ) : (
                 <ul className="divide-y divide-border/70 text-xs">
                   {(garage?.savedComparisons ?? []).slice(0, 5).map((sc) => (
@@ -317,7 +341,11 @@ export function DashboardPage() {
               }
             >
               {(garage?.recentViews ?? []).length === 0 ? (
-                <p className="text-xs text-muted-foreground">No recently viewed models yet.</p>
+                <p className="text-xs text-muted-foreground">
+                  {garageQuery.isError
+                    ? 'Recently viewed vehicles could not be loaded.'
+                    : 'No recently viewed models yet.'}
+                </p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {(garage?.recentViews ?? []).slice(0, 6).map((rv) => (

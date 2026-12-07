@@ -28,7 +28,9 @@ describe('LandingPage', () => {
     const headings = screen.getAllByRole('heading', { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent('Hyundai DriveWise AI');
-    expect(screen.getByText(/Your Intelligent Guide to the Perfect Hyundai\./i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Your Intelligent Guide to the Perfect Hyundai\./i),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         /Independent technical assessment project\. Not affiliated with or endorsed by Hyundai Motor India\./,
@@ -40,7 +42,10 @@ describe('LandingPage', () => {
       '/register',
     );
     expect(screen.getByRole('link', { name: /Log in/i })).toHaveAttribute('href', '/login');
-    expect(screen.getByRole('link', { name: /Start Consulting/i })).toHaveAttribute('href', '/chat');
+    expect(screen.getByRole('link', { name: /Start Consulting/i })).toHaveAttribute(
+      'href',
+      '/chat',
+    );
     expect(screen.getByRole('link', { name: /Explore Vehicles/i })).toHaveAttribute(
       'href',
       '/vehicles',
@@ -107,7 +112,9 @@ describe('LandingPage', () => {
 
     const closeBtn = screen.getByRole('button', { name: /Close navigation menu/i });
     await user.click(closeBtn);
-    expect(screen.queryByRole('navigation', { name: /Mobile navigation/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: /Mobile navigation/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('passes axe accessibility audit in both light and dark themes', async () => {

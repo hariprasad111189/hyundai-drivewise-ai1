@@ -56,3 +56,5 @@ CREATE POLICY "insight_cache_delete_own"
   FOR DELETE
   TO authenticated
   USING (owner_id = auth.uid());
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.insight_cache TO service_role;

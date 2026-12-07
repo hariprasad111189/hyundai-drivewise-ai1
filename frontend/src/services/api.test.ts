@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiFetch, resetColdStartStateForTest } from './api';
+import { ApiError, apiFetch, resetColdStartStateForTest, shouldRetryQuery } from './api';
 
 const toastInfoMock = vi.fn();
 const toastDismissMock = vi.fn();
@@ -78,5 +78,18 @@ describe('apiFetch free-tier cold start handling', () => {
     const data = await promise;
     expect(data).toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not automatically retry client errors such as authentication rate limits', () => {
+    expect(shouldRetryQuery(0, new ApiError(401, 'UNAUTHORIZED', 'Unauthorized'))).toBe(false);
+    expect(shouldRetryQuery(0, new ApiError(429, 'RATE_LIMIT_EXCEEDED', 'Rate limited'))).toBe(
+      false,
+    );
+    expect(shouldRetryQuery(0, new ApiError(500, 'INTERNAL_SERVER_ERROR', 'Unavailable'))).toBe(
+      true,
+    );
+    expect(shouldRetryQuery(3, new ApiError(500, 'INTERNAL_SERVER_ERROR', 'Unavailable'))).toBe(
+      false,
+    );
   });
 });

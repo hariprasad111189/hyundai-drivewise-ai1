@@ -69,7 +69,7 @@ export function ResetPasswordPage() {
       subtitle="Complete the recovery flow from your email link."
     >
       {!ready ? (
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-muted-foreground">
           Open this page from the Supabase recovery link in your email. Waiting for session…
         </p>
       ) : (
@@ -93,7 +93,7 @@ export function ResetPasswordPage() {
           />
 
           {formError ? (
-            <p className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
               {formError}
             </p>
           ) : null}
@@ -101,15 +101,15 @@ export function ResetPasswordPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-60"
+            className="min-h-10 w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {isSubmitting ? 'Updating…' : 'Update password'}
           </button>
         </form>
       )}
 
-      <p className="mt-5 text-center text-sm text-slate-400">
-        <Link to="/login" className="text-sky-300 hover:text-sky-200">
+      <p className="mt-5 text-center text-sm text-muted-foreground">
+        <Link to="/login" className="text-primary hover:underline">
           Back to sign in
         </Link>
       </p>

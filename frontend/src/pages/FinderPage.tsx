@@ -4,7 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Select } from '@/components/ui/select';
 import { RecommendationResultsView } from '@/features/recommendations/RecommendationResultsView';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ApiError } from '@/services/api';
@@ -309,14 +311,14 @@ export function FinderPage() {
           <button
             type="button"
             onClick={handleQuickStartI20VsAura}
-            className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900 hover:bg-sky-100"
+            className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/20"
           >
             Quick start: i20 vs Aura
           </button>
           <button
             type="button"
             onClick={() => setShowHistory((v) => !v)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground hover:bg-muted"
           >
             Saved recommendations ({historyItems.length})
           </button>
@@ -324,19 +326,19 @@ export function FinderPage() {
       </div>
 
       {showHistory ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Saved Recommendations</h2>
+            <h2 className="text-sm font-semibold text-foreground">Saved Recommendations</h2>
             <button
               type="button"
               onClick={() => setShowHistory(false)}
-              className="text-xs text-slate-500 hover:text-slate-700"
+              className="text-xs text-muted-foreground hover:text-foreground"
             >
               Close
             </button>
           </div>
           {historyItems.length === 0 ? (
-            <p className="text-xs text-slate-500">No saved recommendations yet.</p>
+            <p className="text-xs text-muted-foreground">No saved recommendations yet.</p>
           ) : (
             <div className="space-y-2">
               {historyItems.map((item) => {
@@ -344,17 +346,17 @@ export function FinderPage() {
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-xs"
                   >
                     <div>
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-semibold text-foreground">
                         {top ? `#1 ${top.brand} ${top.model} (${top.matchPercent}%)` : 'No indexed winner'}
                         {' · '}
-                        <span className="font-normal text-slate-600">
+                        <span className="font-normal text-muted-foreground">
                           {item.payload?.candidates?.join(' vs ')}
                         </span>
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-muted-foreground">
                         Family of {item.payload?.preferences?.familySize} ·{' '}
                         {new Date(item.created_at).toLocaleString()}
                       </p>
@@ -363,14 +365,14 @@ export function FinderPage() {
                       <button
                         type="button"
                         onClick={() => void handleOpenSaved(item.id)}
-                        className="rounded border border-sky-300 bg-sky-50 px-2.5 py-1 font-medium text-sky-800 hover:bg-sky-100"
+                        className="rounded border border-primary/30 bg-primary/10 px-2.5 py-1 font-medium text-primary hover:bg-primary/20"
                       >
                         Open
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleDeleteSaved(item.id)}
-                        className="rounded border border-rose-200 bg-white px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-50"
+                        className="rounded border border-rose-500/30 bg-card px-2.5 py-1 font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
                       >
                         Delete
                       </button>
@@ -395,11 +397,11 @@ export function FinderPage() {
       ) : (
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-xs"
+          className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-xs"
           noValidate
         >
           {quickStartLabel ? (
-            <div className="flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-900">
+            <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-xs text-foreground">
               <span className="font-medium">{quickStartLabel}</span>
               <button
                 type="button"
@@ -407,7 +409,7 @@ export function FinderPage() {
                   setQuickStartLabel(null);
                   setValue('candidateMode', 'all');
                 }}
-                className="text-sky-700 underline"
+                className="text-primary underline"
               >
                 Use all models instead
               </button>
@@ -424,19 +426,19 @@ export function FinderPage() {
                   onClick={() => setStep(idx)}
                   className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                     step === idx
-                      ? 'bg-sky-600 text-white'
+                      ? 'bg-primary text-primary-foreground'
                       : idx < step
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-slate-100 text-slate-600'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-muted text-muted-foreground'
                   }`}
                 >
                   {title}
                 </button>
               ))}
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full bg-sky-600 transition-all"
+                className="h-full bg-primary transition-all"
                 style={{ width: `${((step + 1) / STEP_TITLES.length) * 100}%` }}
               />
             </div>
@@ -445,52 +447,47 @@ export function FinderPage() {
           {step === 0 ? (
             <div className="grid gap-5 md:grid-cols-2">
               <label className="space-y-1.5 text-sm">
-                <span className="font-medium text-slate-800">
+                <span className="font-medium text-foreground">
                   How many people usually travel together?
                 </span>
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={9}
                   {...register('familySize', { valueAsNumber: true })}
-                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-muted-foreground">
                   Used to check documented seating capacity (1 to 9 people).
                 </span>
                 {errors.familySize ? (
-                  <p role="alert" className="text-xs text-rose-600">
+                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
                     {errors.familySize.message}
                   </p>
                 ) : null}
               </label>
 
               <label className="space-y-1.5 text-sm">
-                <span className="font-medium text-slate-800">Where will you drive most often?</span>
-                <select
-                  {...register('usage')}
-                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                >
+                <span className="font-medium text-foreground">Where will you drive most often?</span>
+                <Select {...register('usage')}>
                   <option value="city">Mostly city traffic</option>
                   <option value="highway">Mostly highway trips</option>
                   <option value="mixed">Mix of city &amp; highway</option>
-                </select>
+                </Select>
               </label>
 
               <label className="space-y-1.5 text-sm">
-                <span className="font-medium text-slate-800">
+                <span className="font-medium text-foreground">
                   Approximate daily distance in km (optional)
                 </span>
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={1000}
                   placeholder="e.g. 35"
                   {...register('dailyKm', { setValueAs: optionalPositiveNumber })}
-                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
                 {errors.dailyKm ? (
-                  <p role="alert" className="text-xs text-rose-600">
+                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
                     {errors.dailyKm.message}
                   </p>
                 ) : null}
@@ -501,62 +498,52 @@ export function FinderPage() {
           {step === 1 ? (
             <div className="grid gap-5 md:grid-cols-2">
               <label className="space-y-1.5 text-sm">
-                <span className="font-medium text-slate-800">
+                <span className="font-medium text-foreground">
                   Maximum budget in ₹ Lakhs (optional)
                 </span>
-                <input
+                <Input
                   type="number"
                   step="0.5"
                   placeholder="e.g. 12"
                   {...register('budgetMaxLakh', { setValueAs: optionalPositiveNumber })}
-                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-muted-foreground">
                   Checked only if your uploaded brochures or price lists document pricing.
                 </span>
                 {errors.budgetMaxLakh ? (
-                  <p role="alert" className="text-xs text-rose-600">
+                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
                     {errors.budgetMaxLakh.message}
                   </p>
                 ) : null}
               </label>
 
               <label className="space-y-1.5 text-sm">
-                <span className="font-medium text-slate-800">Preferred body style</span>
-                <select
-                  {...register('bodyStyle')}
-                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                >
+                <span className="font-medium text-foreground">Preferred body style</span>
+                <Select {...register('bodyStyle')}>
                   <option value="any">No preference (any body style)</option>
                   <option value="hatchback">Hatchback</option>
                   <option value="sedan">Sedan</option>
                   <option value="suv">SUV</option>
-                </select>
+                </Select>
               </label>
 
               <label className="space-y-1.5 text-sm">
-                <span className="font-medium text-slate-800">Preferred fuel type</span>
-                <select
-                  {...register('fuelPreference')}
-                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                >
+                <span className="font-medium text-foreground">Preferred fuel type</span>
+                <Select {...register('fuelPreference')}>
                   <option value="any">No preference (any fuel)</option>
                   <option value="petrol">Petrol</option>
                   <option value="diesel">Diesel</option>
                   <option value="cng">CNG</option>
-                </select>
+                </Select>
               </label>
 
               <label className="space-y-1.5 text-sm">
-                <span className="font-medium text-slate-800">Preferred transmission</span>
-                <select
-                  {...register('transmissionPreference')}
-                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                >
+                <span className="font-medium text-foreground">Preferred transmission</span>
+                <Select {...register('transmissionPreference')}>
                   <option value="any">No preference (any gearbox)</option>
                   <option value="manual">Manual</option>
                   <option value="automatic">Automatic (AT / IVT / CVT / DCT / iMT)</option>
-                </select>
+                </Select>
               </label>
             </div>
           ) : null}
@@ -564,10 +551,10 @@ export function FinderPage() {
           {step === 2 ? (
             <div className="space-y-6">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-foreground">
                   Pick &amp; rank up to 3 top priorities
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   Your #1 pick receives the highest score weight, followed by #2 and #3.
                 </p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -581,19 +568,19 @@ export function FinderPage() {
                         onClick={() => togglePriority(opt.key)}
                         className={`rounded-lg border p-3 text-left text-xs transition ${
                           active
-                            ? 'border-sky-600 bg-sky-50 text-sky-950'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            ? 'border-primary bg-primary/10 text-foreground'
+                            : 'border-border bg-card text-foreground hover:bg-muted'
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-semibold">{opt.label}</span>
                           {active ? (
-                            <span className="rounded-full bg-sky-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
                               #{rank + 1}
                             </span>
                           ) : null}
                         </div>
-                        <p className="mt-1 text-[11px] text-slate-500">{opt.description}</p>
+                        <p className="mt-1 text-[11px] text-muted-foreground">{opt.description}</p>
                       </button>
                     );
                   })}
@@ -604,7 +591,7 @@ export function FinderPage() {
                     {selectedPriorities.map((key, idx) => (
                       <div
                         key={key}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-900"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-foreground"
                       >
                         <span>
                           #{idx + 1} {PRIORITY_OPTIONS.find((o) => o.key === key)?.label ?? key}
@@ -614,7 +601,7 @@ export function FinderPage() {
                           disabled={idx === 0}
                           onClick={() => movePriority(idx, -1)}
                           aria-label={`Move ${key} up`}
-                          className="rounded px-1 hover:bg-sky-200 disabled:opacity-30"
+                          className="rounded px-1 hover:bg-primary/20 disabled:opacity-30"
                         >
                           ↑
                         </button>
@@ -623,7 +610,7 @@ export function FinderPage() {
                           disabled={idx === selectedPriorities.length - 1}
                           onClick={() => movePriority(idx, 1)}
                           aria-label={`Move ${key} down`}
-                          className="rounded px-1 hover:bg-sky-200 disabled:opacity-30"
+                          className="rounded px-1 hover:bg-primary/20 disabled:opacity-30"
                         >
                           ↓
                         </button>
@@ -634,7 +621,7 @@ export function FinderPage() {
               </div>
 
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-foreground">
                   Which Hyundai models should we compare?
                 </h2>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -646,8 +633,8 @@ export function FinderPage() {
                     }}
                     className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
                       candidateMode === 'all'
-                        ? 'border-sky-600 bg-sky-50 text-sky-900'
-                        : 'border-slate-200 bg-white text-slate-700'
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-card text-foreground'
                     }`}
                   >
                     All indexed Hyundai models ({indexedSlugs.length})
@@ -657,8 +644,8 @@ export function FinderPage() {
                     onClick={() => setValue('candidateMode', 'custom')}
                     className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
                       candidateMode === 'custom'
-                        ? 'border-sky-600 bg-sky-50 text-sky-900'
-                        : 'border-slate-200 bg-white text-slate-700'
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-card text-foreground'
                     }`}
                   >
                     Custom subset (2–4 models)
@@ -680,8 +667,8 @@ export function FinderPage() {
                         onClick={() => toggleCandidate(v.slug)}
                         className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                           checked
-                            ? 'border-sky-600 bg-sky-50 text-sky-900'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-border bg-card text-foreground hover:bg-muted'
                         }`}
                       >
                         {v.brand} {v.model} ({v.status === 'available' ? `${v.indexedDocumentCount} docs` : 'not indexed'})
@@ -690,7 +677,7 @@ export function FinderPage() {
                   })}
                 </div>
                 {errors.candidates ? (
-                  <p role="alert" className="mt-1 text-xs text-rose-600">
+                  <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                     {errors.candidates.message}
                   </p>
                 ) : null}
@@ -702,7 +689,7 @@ export function FinderPage() {
             <div
               role="status"
               data-testid="finder-loading-stages"
-              className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-xs font-medium text-sky-900"
+              className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 text-xs font-medium text-foreground"
             >
               {LOADING_STAGES[stageIdx]}
             </div>
@@ -711,18 +698,18 @@ export function FinderPage() {
           {submitError ? (
             <div
               role="alert"
-              className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
             >
               {submitError}
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-between border-t border-border pt-4">
             <button
               type="button"
               disabled={step === 0 || submitting}
               onClick={() => setStep((s) => Math.max(0, s - 1))}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              className="rounded-lg border border-border bg-card px-4 py-2 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-40"
             >
               Back
             </button>
@@ -731,7 +718,7 @@ export function FinderPage() {
               <button
                 type="button"
                 onClick={() => void handleNextStep()}
-                className="rounded-lg bg-sky-600 px-5 py-2 text-xs font-semibold text-white hover:bg-sky-500"
+                className="rounded-lg bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 Next
               </button>
@@ -739,7 +726,7 @@ export function FinderPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-lg bg-sky-600 px-5 py-2 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
+                className="rounded-lg bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
                 {submitting ? 'Finding best match…' : 'Find my Hyundai'}
               </button>

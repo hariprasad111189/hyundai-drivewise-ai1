@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Select } from '@/components/ui/select';
 import { CitationPreviewModal } from '@/features/chatbot/CitationPreviewModal';
 import { MarkdownMessage } from '@/features/chatbot/MarkdownMessage';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -325,31 +327,31 @@ export function ComparePage() {
       />
 
       {showSavedList ? (
-        <div className="no-print rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="no-print rounded-xl border border-border bg-card p-4 shadow-xs">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Saved comparisons</h2>
+            <h2 className="text-sm font-semibold text-foreground">Saved comparisons</h2>
             <button
               type="button"
               onClick={() => setShowSavedList(false)}
-              className="text-xs text-slate-500 hover:text-slate-700"
+              className="text-xs text-muted-foreground hover:text-foreground"
             >
               Close
             </button>
           </div>
           {savedComparisons.length === 0 ? (
-            <p className="text-xs text-slate-500">No saved comparisons yet.</p>
+            <p className="text-xs text-muted-foreground">No saved comparisons yet.</p>
           ) : (
             <div className="space-y-2">
               {savedComparisons.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-slate-900">
+                    <p className="font-semibold text-foreground">
                       {item.title || item.payload?.slugs?.join(' vs ')}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-muted-foreground">
                       {item.payload?.slugs?.map((s) => s.toUpperCase()).join(' vs ')} ·{' '}
                       {new Date(item.created_at).toLocaleString()}
                     </p>
@@ -358,14 +360,14 @@ export function ComparePage() {
                     <button
                       type="button"
                       onClick={() => void handleOpenSavedComparison(item.id)}
-                      className="rounded border border-sky-300 bg-sky-50 px-2.5 py-1 font-medium text-sky-800 hover:bg-sky-100"
+                      className="rounded border border-primary/30 bg-primary/10 px-2.5 py-1 font-medium text-primary hover:bg-primary/20"
                     >
                       Open
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDeleteSavedComparison(item.id)}
-                      className="rounded border border-rose-200 bg-white px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-50"
+                      className="rounded border border-rose-500/30 bg-card px-2.5 py-1 font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
                     >
                       Delete
                     </button>
@@ -379,9 +381,9 @@ export function ComparePage() {
 
       {subTab === 'vehicles' ? (
         <div className="space-y-5">
-          <div className="no-print space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+          <div className="no-print space-y-4 rounded-xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-foreground">
                 1. Pick 2–3 indexed vehicles
               </h2>
               <button
@@ -391,7 +393,7 @@ export function ComparePage() {
                   setSelectedSlugs(['alcazar', 'creta']);
                   void handleRunVehicleCompare(['alcazar', 'creta']);
                 }}
-                className="rounded-md border border-sky-300 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-800 hover:bg-sky-100 disabled:opacity-40"
+                className="rounded-md border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary hover:bg-primary/20 disabled:opacity-40"
               >
                 Creta vs Alcazar
               </button>
@@ -409,8 +411,8 @@ export function ComparePage() {
                     onClick={() => toggleSlug(v.slug)}
                     className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                       checked
-                        ? 'border-sky-600 bg-sky-50 text-sky-900'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-card text-foreground hover:bg-muted'
                     } disabled:cursor-not-allowed disabled:opacity-45`}
                   >
                     {v.brand} {v.model} ({avail ? `${v.indexedDocumentCount} docs` : 'not indexed'})
@@ -420,7 +422,7 @@ export function ComparePage() {
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-slate-900">
+              <h2 className="mb-2 text-sm font-semibold text-foreground">
                 Optional: filter by extracted variant per model
               </h2>
               <div className="grid gap-2 sm:grid-cols-3">
@@ -428,16 +430,16 @@ export function ComparePage() {
                   const variants = variantsBySlug[slug] ?? [];
                   return (
                     <label key={slug} className="block space-y-1 text-xs">
-                      <span className="font-medium text-slate-700 capitalize">
+                      <span className="font-medium text-foreground capitalize">
                         Hyundai {slug} variant
                       </span>
-                      <select
+                      <Select
+                        size="sm"
                         aria-label={`Variant filter for ${slug}`}
                         value={variantFilters[slug] ?? ''}
                         onChange={(e) =>
                           setVariantFilters((prev) => ({ ...prev, [slug]: e.target.value }))
                         }
-                        className="block w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                       >
                         <option value="">All variants</option>
                         {variants.map((vName) => (
@@ -445,7 +447,7 @@ export function ComparePage() {
                             {vName}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   );
                 })}
@@ -453,7 +455,7 @@ export function ComparePage() {
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-slate-900">2. Categories</h2>
+              <h2 className="mb-2 text-sm font-semibold text-foreground">2. Categories</h2>
               <div className="flex flex-wrap gap-2">
                 {CATEGORY_TABS.map((cat) => {
                   const active = selectedCategories.includes(cat.key);
@@ -462,15 +464,15 @@ export function ComparePage() {
                       key={cat.key}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs ${
                         active
-                          ? 'border-sky-500 bg-sky-50 text-sky-900'
-                          : 'border-slate-200 bg-white text-slate-700'
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-card text-foreground'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={active}
                         onChange={() => toggleCategory(cat.key)}
-                        className="accent-sky-600"
+                        className="accent-primary"
                       />
                       <span>{cat.label}</span>
                     </label>
@@ -484,12 +486,12 @@ export function ComparePage() {
                 type="button"
                 disabled={comparingVehicles || selectedSlugs.length < 2}
                 onClick={() => void handleRunVehicleCompare()}
-                className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
                 {comparingVehicles ? 'Comparing…' : 'Compare'}
               </button>
               {vehicleCompareProgress ? (
-                <span className="text-xs text-slate-600">{vehicleCompareProgress}</span>
+                <span className="text-xs text-muted-foreground">{vehicleCompareProgress}</span>
               ) : null}
             </div>
           </div>
@@ -497,7 +499,7 @@ export function ComparePage() {
           {vehicleCompareError ? (
             <div
               role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+              className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300"
             >
               {vehicleCompareError}
             </div>
@@ -517,7 +519,7 @@ export function ComparePage() {
                   <button
                     type="button"
                     onClick={() => void handleRunVehicleCompare(vehicleResult.slugs)}
-                    className="rounded border border-amber-400 bg-white px-2.5 py-1 font-medium text-amber-900 hover:bg-amber-100"
+                    className="rounded border border-amber-500/40 bg-card px-2.5 py-1 font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/15"
                   >
                     Re-run comparison
                   </button>
@@ -533,18 +535,19 @@ export function ComparePage() {
                       onClick={() => setRowFilter(f)}
                       className={`rounded-md px-3 py-1 text-xs font-medium capitalize ${
                         rowFilter === f
-                          ? 'bg-slate-900 text-white'
-                          : 'border border-slate-300 bg-white text-slate-700'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'border border-border bg-card text-foreground hover:bg-muted'
                       }`}
                     >
                       {f}
                     </button>
                   ))}
-                  <select
+                  <Select
+                    size="sm"
                     aria-label="Filter by category"
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value as VehicleCategoryKey | 'all')}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700"
+                    className="w-auto"
                   >
                     <option value="all">All categories</option>
                     {vehicleResult.categories.map((c) => (
@@ -552,11 +555,11 @@ export function ComparePage() {
                         {CATEGORY_TABS.find((t) => t.key === c)?.label ?? c}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-muted-foreground">
                     Showing {filteredRows.length} of {vehicleResult.rows.length} rows
                   </span>
                   <button
@@ -567,14 +570,14 @@ export function ComparePage() {
                       );
                       setShowSaveDialog(true);
                     }}
-                    className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="rounded-md border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-muted"
                   >
                     Save comparison
                   </button>
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                    className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                   >
                     Export as PDF
                   </button>
@@ -582,40 +585,40 @@ export function ComparePage() {
               </div>
 
               {showSaveDialog ? (
-                <div className="no-print flex flex-wrap items-end gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4">
+                <div className="no-print flex flex-wrap items-end gap-2 rounded-xl border border-primary/30 bg-primary/10 p-4">
                   <label className="flex-1 space-y-1 text-xs">
-                    <span className="font-semibold text-slate-800">Comparison title</span>
-                    <input
+                    <span className="font-semibold text-foreground">Comparison title</span>
+                    <Input
+                      size="sm"
                       type="text"
                       value={saveTitle}
                       onChange={(e) => setSaveTitle(e.target.value)}
                       placeholder="e.g. Alcazar Signature vs Creta SX(O)"
-                      className="block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs"
                     />
                   </label>
                   <button
                     type="button"
                     disabled={savingComparison}
                     onClick={() => void handleSaveComparison()}
-                    className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+                    className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                   >
                     {savingComparison ? 'Saving…' : 'Save'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowSaveDialog(false)}
-                    className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700"
+                    className="rounded-md border border-border bg-card px-3 py-1.5 text-xs text-foreground hover:bg-muted"
                   >
                     Cancel
                   </button>
                 </div>
               ) : null}
 
-              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
-                <table className="min-w-full divide-y divide-slate-200 text-xs">
-                  <thead className="bg-slate-50 text-left font-semibold text-slate-600 uppercase">
+              <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
+                <table className="min-w-full divide-y divide-border text-xs">
+                  <thead className="bg-muted text-left font-semibold text-muted-foreground uppercase">
                     <tr>
-                      <th className="sticky left-0 z-10 bg-slate-50 px-4 py-3">
+                      <th className="sticky left-0 z-10 bg-muted px-4 py-3">
                         Attribute / Feature
                       </th>
                       <th className="px-3 py-3">Status</th>
@@ -626,7 +629,7 @@ export function ComparePage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {filteredRows.map((row) => {
                       const isDiff =
                         row.status === 'different' || row.status.startsWith('only_in_');
@@ -634,11 +637,11 @@ export function ComparePage() {
                         <tr
                           key={row.id}
                           data-testid={`compare-row-${row.id}`}
-                          className={isDiff ? 'bg-amber-50/50' : ''}
+                          className={isDiff ? 'bg-amber-50/50 dark:bg-amber-500/10' : ''}
                         >
-                          <td className="sticky left-0 z-10 bg-white px-4 py-3 font-medium text-slate-900">
+                          <td className="sticky left-0 z-10 bg-card px-4 py-3 font-medium text-foreground">
                             <p>{row.name}</p>
-                            <p className="text-[10px] font-normal text-slate-400">
+                            <p className="text-[10px] font-normal text-muted-foreground">
                               {row.categoryLabel}
                             </p>
                           </td>
@@ -646,10 +649,10 @@ export function ComparePage() {
                             <span
                               className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                                 row.status === 'same'
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                                   : isDiff
-                                    ? 'bg-amber-100 text-amber-900'
-                                    : 'bg-slate-100 text-slate-600'
+                                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                    : 'bg-muted text-muted-foreground'
                               }`}
                             >
                               {row.status.replace(/_/g, ' ')}
@@ -658,8 +661,8 @@ export function ComparePage() {
                           {vehicleResult.slugs.map((slug) => {
                             const cell = row.cells[slug];
                             return (
-                              <td key={slug} className="px-4 py-3 align-top text-slate-700">
-                                <p className={cell?.isAvailable ? '' : 'text-slate-400 italic'}>
+                              <td key={slug} className="px-4 py-3 align-top text-foreground">
+                                <p className={cell?.isAvailable ? '' : 'text-muted-foreground italic'}>
                                   {cell?.value ?? 'Not available in uploaded documentation'}
                                 </p>
                                 {cell && cell.citations.length > 0 ? (
@@ -669,7 +672,7 @@ export function ComparePage() {
                                         key={cit.sourceId}
                                         type="button"
                                         onClick={() => setPreviewCitation(cit)}
-                                        className="rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-800 hover:bg-sky-200"
+                                        className="rounded bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary hover:bg-primary/25"
                                       >
                                         [{cit.sourceId}] p.{cit.pageStart ?? '?'}
                                       </button>
@@ -687,12 +690,12 @@ export function ComparePage() {
               </div>
 
               {vehicleResult.aiAnalysis ? (
-                <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+                <div className="space-y-3 rounded-xl border border-border bg-card p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-base font-semibold text-slate-900">
+                    <h2 className="text-base font-semibold text-foreground">
                       Comparison Explanation &amp; Suitability
                     </h2>
-                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
+                    <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
                       {vehicleResult.aiAnalysis.label}
                     </span>
                   </div>
@@ -706,10 +709,10 @@ export function ComparePage() {
                       {vehicleResult.aiAnalysis.suitability.map((s) => (
                         <div
                           key={s.dimension}
-                          className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs"
+                          className="rounded-lg border border-border bg-muted/50 p-3 text-xs"
                         >
-                          <p className="font-semibold text-slate-900">{s.dimension}</p>
-                          <p className="mt-1 text-slate-700">{s.summary}</p>
+                          <p className="font-semibold text-foreground">{s.dimension}</p>
+                          <p className="mt-1 text-muted-foreground">{s.summary}</p>
                         </div>
                       ))}
                     </div>
@@ -718,8 +721,8 @@ export function ComparePage() {
               ) : null}
 
               {vehicleResult.missingInformation.length > 0 ? (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
-                  <h3 className="font-semibold text-slate-900">Missing information</h3>
+                <div className="rounded-xl border border-border bg-muted/50 p-4 text-xs text-muted-foreground">
+                  <h3 className="font-semibold text-foreground">Missing information</h3>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">
                     {vehicleResult.missingInformation.map((m) => (
                       <li key={m}>{m}</li>
@@ -729,9 +732,9 @@ export function ComparePage() {
               ) : null}
 
               {vehicleResult.allCitations.length > 0 ? (
-                <div className="print-only mt-4 rounded-xl border border-slate-300 p-3 text-xs">
-                  <h3 className="font-semibold text-slate-900">Document Sources</h3>
-                  <ul className="mt-1 space-y-0.5 text-slate-700">
+                <div className="print-only mt-4 rounded-xl border border-border p-3 text-xs">
+                  <h3 className="font-semibold text-foreground">Document Sources</h3>
+                  <ul className="mt-1 space-y-0.5 text-muted-foreground">
                     {vehicleResult.allCitations.map((c) => (
                       <li key={c.sourceId}>
                         [{c.sourceId}] {c.documentName} ({c.vehicleModel ?? 'Hyundai'}
@@ -746,38 +749,37 @@ export function ComparePage() {
         </div>
       ) : (
         <div className="space-y-5">
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+          <div className="space-y-4 rounded-xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-center gap-4">
               <label className="space-y-1 text-sm">
-                <span className="font-medium text-slate-700">Vehicle model</span>
-                <select
+                <span className="font-medium text-foreground">Vehicle model</span>
+                <Select
                   value={variantSlug}
                   onChange={(e) => {
                     setVariantSlug(e.target.value as VehicleSlug);
                     setSelectedVariants([]);
                     setVariantResult(null);
                   }}
-                  className="block rounded-md border border-slate-300 px-3 py-2 text-sm"
                 >
                   {(vehiclesQuery.data?.items ?? []).map((v) => (
                     <option key={v.slug} value={v.slug}>
                       {v.brand} {v.model}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
 
             {variantsQuery.isLoading ? (
-              <div className="h-24 animate-pulse rounded-lg bg-slate-200/70" />
+              <div className="h-24 animate-pulse rounded-lg bg-muted" />
             ) : variantItems.length < 2 ? (
               <div
                 data-testid="variants-empty-state"
-                className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600"
+                className="rounded-lg border border-dashed border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground"
               >
                 <p>
                   Fewer than 2 variants were found in the uploaded brochures for{' '}
-                  <strong className="capitalize">{variantSlug}</strong>.
+                  <strong className="capitalize text-foreground">{variantSlug}</strong>.
                 </p>
                 <p className="mt-1 text-xs">
                   Upload a variant-wise feature list PDF in the Brochure Library to unlock variant
@@ -785,7 +787,7 @@ export function ComparePage() {
                 </p>
                 <Link
                   to="/documents"
-                  className="mt-3 inline-block rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+                  className="mt-3 inline-block rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
                 >
                   Upload variant PDF
                 </Link>
@@ -793,7 +795,7 @@ export function ComparePage() {
             ) : (
               <>
                 <div>
-                  <p className="mb-2 text-xs font-medium text-slate-700">
+                  <p className="mb-2 text-xs font-medium text-foreground">
                     Select 2–4 variants in upgrade order (lower → higher):
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -806,8 +808,8 @@ export function ComparePage() {
                           onClick={() => toggleVariant(v.name)}
                           className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
                             active
-                              ? 'border-sky-600 bg-sky-50 text-sky-900'
-                              : 'border-slate-200 bg-white text-slate-700'
+                              ? 'border-primary bg-primary/10 text-primary'
+                              : 'border-border bg-card text-foreground hover:bg-muted'
                           }`}
                         >
                           {v.name}
@@ -822,7 +824,7 @@ export function ComparePage() {
                   type="button"
                   disabled={comparingVariants || selectedVariants.length < 2}
                   onClick={() => void handleRunVariantCompare()}
-                  className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+                  className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                   {comparingVariants ? 'Comparing variants…' : 'Compare selected variants'}
                 </button>
@@ -833,7 +835,7 @@ export function ComparePage() {
           {variantCompareError ? (
             <div
               role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+              className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300"
             >
               {variantCompareError}
             </div>
@@ -842,12 +844,12 @@ export function ComparePage() {
           {variantResult ? (
             <div className="space-y-4">
               {variantResult.upgradeExplanation ? (
-                <div className="rounded-xl border border-slate-200 bg-white p-5">
+                <div className="rounded-xl border border-border bg-card p-5">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <h2 className="text-base font-semibold text-slate-900">
+                    <h2 className="text-base font-semibold text-foreground">
                       What you gain by upgrading
                     </h2>
-                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
+                    <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
                       {variantResult.upgradeExplanation.label}
                     </span>
                   </div>
@@ -928,12 +930,12 @@ function VariantSetCard({
 }) {
   const citMap = new Map(citations.map((c) => [c.sourceId, c]));
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+    <div className="rounded-xl border border-border bg-card p-4">
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       {items.length === 0 ? (
-        <p className="mt-2 text-xs text-slate-500">None documented.</p>
+        <p className="mt-2 text-xs text-muted-foreground">None documented.</p>
       ) : (
-        <ul className="mt-2 space-y-1.5 text-xs text-slate-700">
+        <ul className="mt-2 space-y-1.5 text-xs text-foreground">
           {items.map((item) => (
             <li key={item.normalizedKey} className="flex flex-wrap items-center gap-1.5">
               <span>• {item.name}</span>
@@ -945,7 +947,7 @@ function VariantSetCard({
                     key={sid}
                     type="button"
                     onClick={() => onCite(cit)}
-                    className="rounded bg-sky-100 px-1 py-0.5 font-mono text-[10px] font-semibold text-sky-800"
+                    className="rounded bg-primary/15 px-1 py-0.5 font-mono text-[10px] font-semibold text-primary hover:bg-primary/25"
                   >
                     [{sid}]
                   </button>

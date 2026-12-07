@@ -7,6 +7,7 @@ import App from './App';
 import { MotionProvider } from '@/components/motion';
 import { AuthProvider } from '@/features/authentication/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { shouldRetryQuery } from '@/services/api';
 import './index.css';
 
 const queryClient = new QueryClient({
@@ -14,6 +15,7 @@ const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       staleTime: 15_000,
+      retry: shouldRetryQuery,
     },
   },
 });

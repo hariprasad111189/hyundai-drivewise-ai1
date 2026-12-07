@@ -26,6 +26,23 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Private key material and local database artifacts
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.bak
+*.backup
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+*.tmp
+*.temp
+
 # OS / editor
 .DS_Store
 Thumbs.db

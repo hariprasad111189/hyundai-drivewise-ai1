@@ -1550,6 +1550,9 @@ CREATE POLICY "insight_cache_delete_own"
   FOR DELETE
   TO authenticated
   USING (owner_id = auth.uid());
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.insight_cache TO service_role;
+
 -- >>> END database/migrations/009_insight_cache.sql <<<
 
 -- >>> BEGIN database/migrations/010_garage_analytics.sql <<<
@@ -1638,6 +1641,8 @@ CREATE POLICY "recent_views_delete_own"
   FOR DELETE
   TO authenticated
   USING (user_id = auth.uid());
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.recent_views TO service_role;
 
 CREATE TABLE IF NOT EXISTS public.ai_request_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

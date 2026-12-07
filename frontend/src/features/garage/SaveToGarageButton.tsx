@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { ApiError } from '@/services/api';
 import { saveVehicleToGarage } from '@/services/garage-api';
 import type { VehicleSlug } from '@/services/vehicles-api';
@@ -51,8 +53,8 @@ export function SaveToGarageButton({
         onClick={() => setOpen(true)}
         className={
           compact
-            ? 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50'
-            : 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50'
+            ? 'rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted'
+            : 'rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted'
         }
       >
         Save to My Garage
@@ -61,14 +63,14 @@ export function SaveToGarageButton({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50/70 p-3 text-xs">
-      <p className="font-semibold text-slate-900 capitalize">Save Hyundai {slug} to Garage</p>
+    <div className="space-y-2 rounded-lg border border-primary/30 bg-accent/40 p-3 text-xs">
+      <p className="font-semibold text-foreground capitalize">Save Hyundai {slug} to Garage</p>
       {variants.length > 0 ? (
-        <select
+        <Select
+          size="sm"
           aria-label="Optional variant"
           value={variantName}
           onChange={(e) => setVariantName(e.target.value)}
-          className="block w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs"
         >
           <option value="">Any / no specific variant</option>
           {variants.map((v) => (
@@ -76,38 +78,38 @@ export function SaveToGarageButton({
               {v}
             </option>
           ))}
-        </select>
+        </Select>
       ) : (
-        <input
+        <Input
+          size="sm"
           type="text"
           value={variantName}
           onChange={(e) => setVariantName(e.target.value)}
           placeholder="Optional variant (e.g. Signature)"
           maxLength={80}
-          className="block w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs"
         />
       )}
-      <input
+      <Input
+        size="sm"
         type="text"
         value={note}
         onChange={(e) => setNote(e.target.value)}
         placeholder="Optional note"
         maxLength={200}
-        className="block w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs"
       />
       <div className="flex gap-2">
         <button
           type="button"
           disabled={saving}
           onClick={() => void handleSave()}
-          className="rounded bg-sky-600 px-2.5 py-1 font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+          className="rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Confirm save'}
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="rounded border border-slate-300 bg-white px-2.5 py-1 text-slate-700"
+          className="rounded-md border border-border bg-card px-3 py-1.5 text-foreground hover:bg-muted"
         >
           Cancel
         </button>

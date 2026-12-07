@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Select } from '@/components/ui/select';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ApiError } from '@/services/api';
 import {
@@ -60,57 +63,55 @@ export function SearchTestPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-              Embedding Search Test
-            </h1>
-            <span className="rounded-md bg-slate-200 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-slate-700 uppercase">
-              Developer / Verification Tool
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-slate-600">
-            Verify pgvector and hybrid chunk retrieval against your own uploaded brochures. This is a
-            diagnostic tool, not the AI Consultant chat.
-          </p>
-        </div>
-        <Link
-          to="/documents"
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Back to Brochure Library
-        </Link>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'Brochure Library', to: '/documents' },
+          { label: 'Search Test' },
+        ]}
+        title="Embedding Search Test"
+        badge={
+          <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+            Developer / Verification Tool
+          </span>
+        }
+        description="Verify pgvector and hybrid chunk retrieval against your own uploaded brochures. This is a diagnostic tool, not the AI Consultant chat."
+        actions={
+          <Link
+            to="/documents"
+            className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted"
+          >
+            Back to Brochure Library
+          </Link>
+        }
+      />
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+        className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-(--shadow-card)"
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-4">
-            <span className="font-medium text-slate-700">Search query (3–300 characters)</span>
-            <input
+            <span className="block font-medium text-foreground">Search query (3–300 characters)</span>
+            <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="e.g. Creta SX(O) panoramic sunroof and ADAS features"
               maxLength={300}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             />
           </label>
 
           <div className="space-y-1 text-sm">
-            <span className="block font-medium text-slate-700">Retrieval mode</span>
-            <div className="inline-flex rounded-md border border-slate-300 p-0.5">
+            <span className="block font-medium text-foreground">Retrieval mode</span>
+            <div className="inline-flex rounded-lg border border-border bg-background p-0.5">
               {(['vector', 'hybrid'] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => setMode(option)}
-                  className={`rounded px-3 py-1 text-xs font-medium capitalize ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
                     mode === option
-                      ? 'bg-sky-600 text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`}
                 >
                   {option}
@@ -120,40 +121,38 @@ export function SearchTestPage() {
           </div>
 
           <label className="space-y-1 text-sm">
-            <span className="font-medium text-slate-700">Top-K results</span>
-            <select
+            <span className="block font-medium text-foreground">Top-K results</span>
+            <Select
               value={topK}
               onChange={(e) => setTopK(Number(e.target.value))}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             >
               {[1, 2, 3, 5, 8, 10].map((k) => (
                 <option key={k} value={k}>
                   Top {k}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <label className="space-y-1 text-sm">
-            <span className="font-medium text-slate-700">Vehicle model (optional)</span>
-            <select
+            <span className="block font-medium text-foreground">Vehicle model (optional)</span>
+            <Select
               value={model}
               onChange={(e) => setModel(e.target.value as '' | VehicleModel)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             >
               {MODEL_OPTIONS.map((item) => (
                 <option key={item.label} value={item.value}>
                   {item.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <div className="flex items-end">
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+              className="min-h-10 w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {loading ? 'Searching…' : 'Run search test'}
             </button>
@@ -164,7 +163,7 @@ export function SearchTestPage() {
       {error ? (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+          className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/35 dark:text-rose-200"
         >
           {error}
         </div>
@@ -173,31 +172,31 @@ export function SearchTestPage() {
       {loading ? (
         <div data-testid="search-test-loading" className="space-y-3">
           {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="h-24 animate-pulse rounded-xl bg-slate-200/70" />
+            <div key={idx} className="h-24 animate-pulse rounded-xl bg-muted" />
           ))}
         </div>
       ) : null}
 
       {!loading && data ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs text-muted-foreground">
             <span>
-              Matches: <strong className="text-slate-900">{data.totalMatches}</strong> · Mode:{' '}
-              <strong className="text-slate-900 uppercase">{data.mode}</strong>
+              Matches: <strong className="text-foreground">{data.totalMatches}</strong> · Mode:{' '}
+              <strong className="text-foreground uppercase">{data.mode}</strong>
             </span>
             <span>
-              Model: <strong className="text-slate-900">{data.embeddingModel}</strong> · Latency:{' '}
-              <strong className="text-slate-900">{data.latencyMs} ms</strong>
+              Model: <strong className="text-foreground">{data.embeddingModel}</strong> · Latency:{' '}
+              <strong className="text-foreground">{data.latencyMs} ms</strong>
             </span>
           </div>
 
           {data.results.length === 0 ? (
             <div
               data-testid="search-test-empty"
-              className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600"
+              className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground"
             >
               No matching chunks met the similarity threshold for your documents. Try a broader
-              query or switch to <strong>hybrid</strong> mode.
+              query or switch to <strong className="text-foreground">hybrid</strong> mode.
             </div>
           ) : (
             <ul className="space-y-3">
@@ -206,12 +205,12 @@ export function SearchTestPage() {
                 return (
                   <li
                     key={`${item.documentId}-${item.pageStart ?? 0}-${index}`}
-                    className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                    className="rounded-2xl border border-border bg-card p-4 shadow-(--shadow-card)"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h2 className="font-medium text-slate-900">{item.documentName}</h2>
-                        <p className="mt-0.5 text-xs text-slate-500 capitalize">
+                        <h2 className="font-medium text-foreground">{item.documentName}</h2>
+                        <p className="mt-0.5 text-xs text-muted-foreground capitalize">
                           {item.vehicleModel ?? 'Unspecified model'}
                           {item.modelYear ? ` · ${item.modelYear}` : ''}
                           {item.pageStart != null
@@ -224,13 +223,13 @@ export function SearchTestPage() {
                         </p>
                       </div>
                       <div className="w-44 text-right">
-                        <div className="flex items-center justify-between text-xs text-slate-600">
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
                           <span>Similarity</span>
-                          <span className="font-mono font-semibold text-slate-900">
+                          <span className="font-mono font-semibold text-foreground">
                             {(item.similarity * 100).toFixed(1)}%
                           </span>
                         </div>
-                        <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted">
                           <div
                             className={`h-full rounded-full ${similarityBarClass(item.similarity)}`}
                             style={{ width: `${pct}%` }}
@@ -238,7 +237,7 @@ export function SearchTestPage() {
                         </div>
                       </div>
                     </div>
-                    <p className="mt-3 rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800">
+                    <p className="mt-3 rounded-lg border border-border bg-background p-3 font-mono text-xs leading-relaxed text-foreground">
                       {item.contentPreview}
                     </p>
                   </li>

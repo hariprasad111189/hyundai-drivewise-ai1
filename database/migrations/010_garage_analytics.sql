@@ -90,6 +90,8 @@ CREATE POLICY "recent_views_delete_own"
   TO authenticated
   USING (user_id = auth.uid());
 
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.recent_views TO service_role;
+
 -- ---------------------------------------------------------------------------
 -- ai_request_logs (metadata only — never store prompts, answers, or chunk text)
 -- ---------------------------------------------------------------------------

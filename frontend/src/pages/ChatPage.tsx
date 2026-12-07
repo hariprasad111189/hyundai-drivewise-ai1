@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { CitationPreviewModal } from '@/features/chatbot/CitationPreviewModal';
 import { EvidenceBadge } from '@/features/chatbot/EvidenceBadge';
 import { EvidenceRetrievalPanel } from '@/features/chatbot/EvidenceRetrievalPanel';
@@ -241,11 +243,11 @@ export function ChatPage() {
                   }}
                   className="flex gap-1"
                 >
-                  <input
+                  <Input
+                    size="sm"
                     value={renameTitle}
                     onChange={(e) => setRenameTitle(e.target.value)}
                     aria-label="Rename conversation title"
-                    className="w-full rounded border border-input bg-background px-2 py-1 text-xs text-foreground"
                     autoFocus
                   />
                   <button
@@ -522,7 +524,7 @@ export function ChatPage() {
         {/* Sticky Input bar */}
         <form onSubmit={handleSubmit} className="border-t border-border bg-card p-3">
           <div className="flex items-end gap-2">
-            <textarea
+            <Textarea
               rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -531,7 +533,7 @@ export function ChatPage() {
               placeholder="Ask about Hyundai models, variants, features, or comparisons..."
               maxLength={2000}
               disabled={sending}
-              className="min-h-10 max-h-32 flex-1 resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none"
+              className="min-h-10 max-h-32 flex-1 resize-y"
             />
             <button
               type="submit"

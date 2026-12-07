@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { VehicleIllustration } from '@/components/ui/VehicleIllustration';
 import { isVehiclePhotoModel } from '@/constants/images';
@@ -44,16 +45,8 @@ export function VehicleDetailPage() {
 
   const categoryQuery = useQuery({
     queryKey: ['vehicle-features', slug, activeTab, refreshNonce],
-    queryFn: () =>
-      fetchVehicleFeatures(
-        slug,
-        activeTab as VehicleCategoryKey,
-        refreshNonce > 0,
-      ),
-    enabled:
-      Boolean(isAvailable) &&
-      activeTab !== 'overview' &&
-      activeTab !== 'variants',
+    queryFn: () => fetchVehicleFeatures(slug, activeTab as VehicleCategoryKey, refreshNonce > 0),
+    enabled: Boolean(isAvailable) && activeTab !== 'overview' && activeTab !== 'variants',
   });
 
   const overviewQuery = useQuery({
@@ -112,28 +105,33 @@ export function VehicleDetailPage() {
     );
 
     return (
-      <div key={data.category} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <div
+        key={data.category}
+        className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-(--shadow-card)"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">{data.categoryLabel}</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-base font-semibold text-foreground">{data.categoryLabel}</h2>
+            <p className="text-xs text-muted-foreground">
               {data.cached ? 'Loaded from verified cache' : `Extracted via ${data.modelUsed}`}
             </p>
           </div>
           <button
             type="button"
             onClick={() =>
-              askAi(`Tell me about the ${data.categoryLabel.toLowerCase()} details of Hyundai ${vehicle?.model ?? slug}.`)
+              askAi(
+                `Tell me about the ${data.categoryLabel.toLowerCase()} details of Hyundai ${vehicle?.model ?? slug}.`,
+              )
             }
-            className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-800 hover:bg-sky-100"
+            className="rounded-lg border border-primary/30 bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground hover:opacity-90"
           >
             Ask AI about {data.categoryLabel}
           </button>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-500 uppercase">
+          <table className="min-w-full divide-y divide-border text-sm">
+            <thead className="bg-muted/60 text-left text-xs font-semibold text-muted-foreground uppercase">
               <tr>
                 <th className="px-3 py-2">Attribute</th>
                 <th className="px-3 py-2">Documented value</th>
@@ -142,23 +140,23 @@ export function VehicleDetailPage() {
                 <th className="px-3 py-2 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border/70">
               {filteredAttrs.map((attr, idx) => (
-                <tr key={`${attr.name}-${idx}`}>
-                  <td className="px-3 py-2.5 font-medium text-slate-900">{attr.name}</td>
-                  <td className="px-3 py-2.5 text-slate-700">
+                <tr key={`${attr.name}-${idx}`} className="even:bg-muted/20">
+                  <td className="px-3 py-2.5 font-medium text-foreground">{attr.name}</td>
+                  <td className="px-3 py-2.5 text-foreground">
                     {attr.value ? (
                       <span>
                         {attr.value}
                         {attr.unit && !attr.value.includes(attr.unit) ? ` ${attr.unit}` : ''}
                       </span>
                     ) : (
-                      <span className="text-xs text-slate-400 italic">
+                      <span className="text-xs text-muted-foreground italic">
                         Not available in uploaded documentation
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-xs text-slate-600">
+                  <td className="px-3 py-2.5 text-xs text-muted-foreground">
                     {attr.variantScope ?? '—'}
                   </td>
                   <td className="px-3 py-2.5">
@@ -171,7 +169,7 @@ export function VehicleDetailPage() {
                             key={sid}
                             type="button"
                             onClick={() => setPreviewCitation(cit)}
-                            className="rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-sky-800 hover:bg-sky-200"
+                            className="rounded bg-accent px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent-foreground hover:opacity-80"
                           >
                             [{sid}] p.{cit.pageStart ?? '?'}
                           </button>
@@ -185,7 +183,7 @@ export function VehicleDetailPage() {
                       onClick={() =>
                         askAi(`What is the ${attr.name} of Hyundai ${vehicle?.model ?? slug}?`)
                       }
-                      className="rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-50"
+                      className="rounded border border-border bg-background px-2 py-0.5 text-xs text-foreground hover:bg-muted"
                     >
                       Ask AI
                     </button>
@@ -198,18 +196,18 @@ export function VehicleDetailPage() {
 
         {filteredFeatures.length > 0 ? (
           <div>
-            <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               Documented features ({filteredFeatures.length})
             </h3>
             <div className="flex flex-wrap gap-2">
               {filteredFeatures.map((feat, idx) => (
                 <div
                   key={`${feat.normalizedKey}-${idx}`}
-                  className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs"
+                  className="flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs"
                 >
-                  <span className="font-medium text-slate-800">{feat.name}</span>
+                  <span className="font-medium text-foreground">{feat.name}</span>
                   {feat.variantScope ? (
-                    <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700">
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                       {feat.variantScope}
                     </span>
                   ) : null}
@@ -221,7 +219,7 @@ export function VehicleDetailPage() {
                         key={sid}
                         type="button"
                         onClick={() => setPreviewCitation(cit)}
-                        className="font-mono text-[10px] font-semibold text-sky-700 hover:underline"
+                        className="font-mono text-[10px] font-semibold text-primary hover:underline"
                       >
                         [{sid}]
                       </button>
@@ -230,9 +228,11 @@ export function VehicleDetailPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      askAi(`Which variants of Hyundai ${vehicle?.model ?? slug} have ${feat.name}?`)
+                      askAi(
+                        `Which variants of Hyundai ${vehicle?.model ?? slug} have ${feat.name}?`,
+                      )
                     }
-                    className="text-[10px] text-slate-500 hover:text-sky-700"
+                    className="text-[10px] text-muted-foreground hover:text-primary"
                     title="Ask AI"
                   >
                     Ask AI
@@ -248,7 +248,7 @@ export function VehicleDetailPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <div className="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xs">
+      <div className="rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-(--shadow-card)">
         <PageHeader
           breadcrumbs={[
             { label: 'Vehicle Explorer', to: '/vehicles' },
@@ -287,7 +287,7 @@ export function VehicleDetailPage() {
             <VehicleGallery model={slug} />
           </div>
         ) : (
-          <div className="mt-4 rounded-lg bg-[#081226] p-3">
+          <div className="mt-4 rounded-xl border border-slate-800/80 bg-[#050b18] p-3">
             <VehicleIllustration
               slug={slug}
               alt={`${vehicle ? `${vehicle.brand} ${vehicle.model}` : `Hyundai ${slug}`} illustration`}
@@ -297,25 +297,23 @@ export function VehicleDetailPage() {
         )}
       </div>
 
-      {detailQuery.isLoading ? (
-        <div className="h-40 animate-pulse rounded-xl bg-slate-200/70" />
-      ) : null}
+      {detailQuery.isLoading ? <div className="h-40 animate-pulse rounded-xl bg-muted" /> : null}
 
       {!detailQuery.isLoading && !isAvailable ? (
         <div
           data-testid="vehicle-not-indexed"
-          className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center"
+          className="rounded-2xl border border-dashed border-border bg-card p-8 text-center"
         >
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-foreground">
             Not indexed yet - upload a brochure
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-muted-foreground">
             Upload a completed Hyundai {vehicle?.model ?? slug} PDF brochure in the Brochure Library
             to explore specs, features, and variants.
           </p>
           <Link
             to="/documents"
-            className="mt-4 inline-block rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white"
+            className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
           >
             Go to Brochure Library
           </Link>
@@ -329,10 +327,10 @@ export function VehicleDetailPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('overview')}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                   activeTab === 'overview'
-                    ? 'bg-sky-600 text-white'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'border border-border bg-card text-foreground hover:bg-muted'
                 }`}
               >
                 Overview
@@ -342,10 +340,10 @@ export function VehicleDetailPage() {
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                     activeTab === tab.key
-                      ? 'bg-sky-600 text-white'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'border border-border bg-card text-foreground hover:bg-muted'
                   }`}
                 >
                   {tab.label}
@@ -354,34 +352,38 @@ export function VehicleDetailPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('variants')}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                   activeTab === 'variants'
-                    ? 'bg-sky-600 text-white'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'border border-border bg-card text-foreground hover:bg-muted'
                 }`}
               >
                 Variants
               </button>
             </div>
 
-            <input
+            <Input
+              size="sm"
               value={featureSearch}
               onChange={(e) => setFeatureSearch(e.target.value)}
               placeholder="Filter features or attributes..."
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs sm:w-64"
+              className="sm:w-64"
             />
           </div>
 
           {activeTab === 'overview' ? (
             <div className="space-y-4">
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <h2 className="text-sm font-semibold text-slate-900">
+              <div className="rounded-2xl border border-border bg-card p-4 shadow-(--shadow-card)">
+                <h2 className="text-sm font-semibold text-foreground">
                   Uploaded documents ({documents.length})
                 </h2>
-                <ul className="mt-2 grid gap-2 text-xs text-slate-600 sm:grid-cols-2">
+                <ul className="mt-2 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
                   {documents.map((doc) => (
-                    <li key={doc.id} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-                      <p className="font-medium text-slate-900">{doc.display_name}</p>
+                    <li
+                      key={doc.id}
+                      className="rounded-lg border border-border bg-background/60 p-2.5"
+                    >
+                      <p className="font-medium text-foreground">{doc.display_name}</p>
                       <p>
                         {doc.model_year ?? 'Year N/A'} · {doc.category} · {doc.status} (
                         {doc.chunk_count ?? 0} chunks)
@@ -392,7 +394,7 @@ export function VehicleDetailPage() {
               </div>
 
               {overviewQuery.isLoading ? (
-                <div className="h-48 animate-pulse rounded-xl bg-slate-200/70" />
+                <div className="h-48 animate-pulse rounded-xl bg-muted" />
               ) : (
                 overviewCategories.map((cat) => renderCategorySection(cat))
               )}
@@ -401,7 +403,7 @@ export function VehicleDetailPage() {
 
           {activeTab !== 'overview' && activeTab !== 'variants' ? (
             categoryQuery.isLoading ? (
-              <div className="h-56 animate-pulse rounded-xl bg-slate-200/70" />
+              <div className="h-56 animate-pulse rounded-xl bg-muted" />
             ) : categoryQuery.data ? (
               renderCategorySection(categoryQuery.data)
             ) : null
@@ -409,23 +411,23 @@ export function VehicleDetailPage() {
 
           {activeTab === 'variants' ? (
             variantsQuery.isLoading ? (
-              <div className="h-56 animate-pulse rounded-xl bg-slate-200/70" />
+              <div className="h-56 animate-pulse rounded-xl bg-muted" />
             ) : (
-              <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+              <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-(--shadow-card)">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold text-slate-900">
+                  <h2 className="text-base font-semibold text-foreground">
                     Extracted Variants ({variantsQuery.data?.variants.length ?? 0})
                   </h2>
                   <Link
                     to={`/compare?tab=variants&slug=${slug}`}
-                    className="rounded-md border border-sky-300 px-3 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-50"
+                    className="rounded-lg border border-primary/40 bg-accent/40 px-3 py-1.5 text-xs font-medium text-accent-foreground hover:bg-accent"
                   >
                     Compare {vehicle?.model ?? slug} variants
                   </Link>
                 </div>
 
                 {(variantsQuery.data?.variants ?? []).length === 0 ? (
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-muted-foreground">
                     No variants could be extracted yet. Upload a variant-wise feature list PDF in
                     the Brochure Library.
                   </p>
@@ -438,12 +440,12 @@ export function VehicleDetailPage() {
                       return (
                         <div
                           key={variant.name}
-                          className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+                          className="rounded-xl border border-border bg-background/60 p-4"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <h3 className="font-semibold text-slate-900">{variant.name}</h3>
-                              <p className="text-xs text-slate-600">
+                              <h3 className="font-semibold text-foreground">{variant.name}</h3>
+                              <p className="text-xs text-muted-foreground">
                                 {[
                                   variant.fuelType,
                                   variant.transmission,
@@ -460,7 +462,7 @@ export function VehicleDetailPage() {
                                   `What features are included in Hyundai ${vehicle?.model ?? slug} ${variant.name}?`,
                                 )
                               }
-                              className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] text-slate-700"
+                              className="rounded border border-border bg-card px-2 py-0.5 text-[11px] text-foreground hover:bg-muted"
                             >
                               Ask AI
                             </button>
@@ -468,7 +470,7 @@ export function VehicleDetailPage() {
 
                           <div className="mt-3 flex flex-wrap gap-1.5">
                             {variant.features.length === 0 ? (
-                              <span className="text-xs text-slate-500 italic">
+                              <span className="text-xs text-muted-foreground italic">
                                 No variant-specific features documented
                               </span>
                             ) : (
@@ -477,8 +479,8 @@ export function VehicleDetailPage() {
                                   key={feat.normalizedKey}
                                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] ${
                                     feat.status === 'documented'
-                                      ? 'bg-white text-slate-800 border border-slate-200'
-                                      : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                      ? 'border border-border bg-card text-foreground'
+                                      : 'border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200'
                                   }`}
                                 >
                                   <span>{feat.name}</span>
@@ -493,7 +495,7 @@ export function VehicleDetailPage() {
                                         key={sid}
                                         type="button"
                                         onClick={() => setPreviewCitation(cit)}
-                                        className="font-mono text-[10px] font-semibold text-sky-700"
+                                        className="font-mono text-[10px] font-semibold text-primary"
                                       >
                                         [{sid}]
                                       </button>

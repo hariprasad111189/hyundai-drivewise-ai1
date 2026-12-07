@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { passwordStrengthLabel } from './password';
 
 type PasswordFieldProps = {
@@ -32,14 +33,14 @@ export function PasswordField({
         {label}
       </label>
       <div className="relative">
-        <input
+        <Input
           id={id}
           type={visible ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
           autoComplete={autoComplete}
-          className="min-h-10 w-full rounded-lg border border-input bg-background px-3 py-2 pr-10 text-sm text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
+          className="pr-10"
           aria-invalid={Boolean(error)}
         />
         <button

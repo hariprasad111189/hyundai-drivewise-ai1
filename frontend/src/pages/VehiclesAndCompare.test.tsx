@@ -63,6 +63,7 @@ describe('VehiclesPage and ComparePage', () => {
 
   it('highlights differences and shows AI analysis label on ComparePage', async () => {
     const user = userEvent.setup();
+    fetchVehicleVariantsMock.mockResolvedValue({ vehicleSlug: 'alcazar', variants: [] });
     fetchVehiclesMock.mockResolvedValue({
       items: [
         {
