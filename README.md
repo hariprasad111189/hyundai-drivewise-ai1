@@ -245,3 +245,4 @@ Vehicle photographs are user-supplied assets whose original sources and reuse pe
 ## 21. Independent-project disclaimer
 
 Hyundai DriveWise AI is an independent technical assessment project. It is not affiliated with, endorsed by, or an official product of Hyundai Motor India or Hyundai Motor Company. Vehicle information and recommendations are based on user-uploaded brochures and are not official specifications or buying advice.
+# hyundai-drivewise-ai1
