@@ -520,9 +520,9 @@ describe('Security hardening verification suite', () => {
     process.env.PORT = '4000';
     process.env.FRONTEND_URL = 'https://app.example.com';
     process.env.SUPABASE_URL = 'https://example.supabase.co';
-    process.env.SUPABASE_ANON_KEY = 'anon-key';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-key';
-    process.env.GEMINI_API_KEY = 'gemini-key';
+    process.env.SUPABASE_ANON_KEY = 'dummy-anon-key';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'dummy-service-role-key';
+    process.env.GEMINI_API_KEY = 'dummy-gemini-key';
 
     try {
       const { errorHandler: prodErrorHandler } = await import('../../src/middleware/error-handler.js');

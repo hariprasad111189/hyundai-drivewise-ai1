@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import App from './App';
+import { MotionProvider } from '@/components/motion';
 import { AuthProvider } from '@/features/authentication/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import './index.css';
@@ -21,12 +22,14 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <BrowserRouter>
-          <AuthProvider>
-            <App />
-            <Toaster richColors position="top-right" />
-          </AuthProvider>
-        </BrowserRouter>
+        <MotionProvider>
+          <BrowserRouter>
+            <AuthProvider>
+              <App />
+              <Toaster richColors position="top-right" />
+            </AuthProvider>
+          </BrowserRouter>
+        </MotionProvider>
       </ThemeProvider>
     </QueryClientProvider>
   </StrictMode>,

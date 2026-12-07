@@ -35,6 +35,7 @@
   --color-navy-800: #0f2140;
   --color-electric-500: #0ea5e9;
   --color-electric-600: #0284c7;
+  --color-amber-warn: #f59e0b;
 
   --color-evidence-documented-bg: var(--evidence-documented-bg);
   --color-evidence-documented-fg: var(--evidence-documented-fg);
@@ -67,7 +68,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 
   --shadow-card: 0 1px 2px 0 rgb(8 18 38 / 0.05), 0 4px 16px -4px rgb(8 18 38 / 0.06);
-  --shadow-elevated: 0 12px 32px -8px rgb(8 18 38 / 0.14);
+  --shadow-elevated: 0 14px 36px -10px rgb(3 10 24 / 0.35);
 }
 
 :root {
@@ -104,36 +105,36 @@
   --chart-4: #6366f1;
   --chart-5: #e11d48;
 
-  --radius: 0.625rem;
-  --sidebar: #081226;
+  --radius: 0.75rem;
+  --sidebar: #060e1f;
   --sidebar-foreground: #e2e8f0;
   --sidebar-primary: #38bdf8;
   --sidebar-primary-foreground: #050b18;
-  --sidebar-accent: #132544;
+  --sidebar-accent: #10213d;
   --sidebar-accent-foreground: #f8fafc;
-  --sidebar-border: #1e293b;
+  --sidebar-border: #172744;
   --sidebar-ring: #38bdf8;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #060d1b;
+  --background: #050b18;
   --foreground: #f1f5f9;
-  --card: #0c172b;
+  --card: #091326;
   --card-foreground: #f1f5f9;
-  --popover: #0c172b;
+  --popover: #0b172e;
   --popover-foreground: #f1f5f9;
   --primary: #38bdf8;
   --primary-foreground: #050b18;
-  --secondary: #16243d;
+  --secondary: #12213b;
   --secondary-foreground: #e2e8f0;
-  --muted: #132038;
+  --muted: #0f1c34;
   --muted-foreground: #94a3b8;
-  --accent: #102a49;
+  --accent: #0f294a;
   --accent-foreground: #bae6fd;
   --destructive: #f87171;
-  --border: #1e2e4a;
-  --input: #273b5e;
+  --border: #1b2c49;
+  --input: #24385c;
   --ring: #38bdf8;
 
   --evidence-documented-bg: rgb(16 185 129 / 0.16);
@@ -145,17 +146,17 @@
 
   --chart-1: #38bdf8;
   --chart-2: #2dd4bf;
-  --chart-3: #fbbf24;
+  --chart-3: #f59e0b;
   --chart-4: #818cf8;
   --chart-5: #fb7185;
 
-  --sidebar: #050b18;
+  --sidebar: #040914;
   --sidebar-foreground: #e2e8f0;
   --sidebar-primary: #38bdf8;
   --sidebar-primary-foreground: #050b18;
-  --sidebar-accent: #10213d;
+  --sidebar-accent: #0d1d38;
   --sidebar-accent-foreground: #f8fafc;
-  --sidebar-border: #17253e;
+  --sidebar-border: #14233d;
   --sidebar-ring: #38bdf8;
 }
 
@@ -189,6 +190,42 @@
   }
 }
 
+/* Cockpit HUD textures & CSS-only marquee */
+.cockpit-grid {
+  background-image:
+    linear-gradient(to right, rgb(56 189 248 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(56 189 248 / 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.hud-line {
+  background: linear-gradient(90deg, transparent, rgb(56 189 248 / 0.5), transparent);
+}
+
+.hud-glow {
+  box-shadow:
+    0 0 0 1px rgb(56 189 248 / 0.22),
+    0 12px 36px -12px rgb(14 165 233 / 0.28);
+}
+
+@keyframes drivewise-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-drivewise-marquee {
+  animation: drivewise-marquee 28s linear infinite;
+}
+
+.marquee-group:hover .animate-drivewise-marquee,
+.marquee-group:focus-within .animate-drivewise-marquee {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -197,6 +234,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .animate-drivewise-marquee {
+    animation: none !important;
+    transform: none !important;
   }
 }
 

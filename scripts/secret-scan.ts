@@ -45,7 +45,8 @@ const RULES: Array<{ name: string; regex: RegExp }> = [
   },
   {
     name: 'Hardcoded secret assignment',
-    regex: /\b(?:SUPABASE_SERVICE_ROLE_KEY|GEMINI_API_KEY|JWT_SECRET|API_SECRET)\s*=\s*["']?[A-Za-z0-9_.-]{16,}["']?/g,
+    regex:
+      /\b(?:SUPABASE_SERVICE_ROLE_KEY|GEMINI_API_KEY|JWT_SECRET|API_SECRET)\s*=\s*(?!process\.env\b)["']?[A-Za-z0-9_.-]{16,}["']?/g,
   },
 ];
 

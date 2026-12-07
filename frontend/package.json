@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:responsive": "playwright test",
+    "images:optimize": "node scripts/optimize-images.mjs",
     "screenshots": "node e2e/screenshots.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\" \"index.html\""
   },
@@ -25,6 +26,7 @@
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
     "lucide-react": "^0.542.0",
+    "motion": "^15.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.62.0",
@@ -56,6 +58,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.3.0",
     "jsdom": "^26.1.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.1.12",
     "typescript": "~5.9.2",
     "typescript-eslint": "^8.41.0",

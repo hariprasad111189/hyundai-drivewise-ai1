@@ -40,3 +40,6 @@ frontend/dist/
 
 # Backend build
 backend/dist/
+
+# Incoming unverified assets (never commit)
+_incoming_assets/
