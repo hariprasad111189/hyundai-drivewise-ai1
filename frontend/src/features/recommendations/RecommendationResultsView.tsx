@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CitationPreviewModal } from '@/features/chatbot/CitationPreviewModal';
+import { SaveToGarageButton } from '@/features/garage/SaveToGarageButton';
 import type { CitationItem } from '@/services/chat-api';
 import type {
   CriterionStatus,
@@ -192,6 +193,7 @@ export function RecommendationResultsView({
             </div>
 
             <div className="flex flex-col gap-2 pt-2">
+              <SaveToGarageButton slug={topCandidate.slug} />
               <button
                 type="button"
                 onClick={handleConfirmSave}

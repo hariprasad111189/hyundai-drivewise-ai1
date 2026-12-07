@@ -6,12 +6,17 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly retryable: boolean;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, retryable?: boolean) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.retryable =
+      typeof retryable === 'boolean'
+        ? retryable
+        : status === 0 || status === 408 || status === 429 || status >= 500;
   }
 }
 
@@ -25,6 +30,7 @@ export interface ApiFailure {
   error: {
     code: string;
     message: string;
+    retryable?: boolean;
   };
 }
 
@@ -85,7 +91,7 @@ export async function apiFetch<T>(
       const code = body && !body.success ? body.error.code : 'UNAUTHORIZED';
       const message =
         body && !body.success ? body.error.message : 'Authentication required';
-      throw new ApiError(401, code, message);
+      throw new ApiError(401, code, message, false);
     }
 
     if (!response.ok || !body.success) {
@@ -94,7 +100,8 @@ export async function apiFetch<T>(
         body && !body.success
           ? body.error.message
           : `Request failed with status ${response.status}`;
-      throw new ApiError(response.status, code, message);
+      const retryable = body && !body.success ? body.error.retryable : undefined;
+      throw new ApiError(response.status, code, message, retryable);
     }
 
     return body.data;
@@ -103,9 +110,9 @@ export async function apiFetch<T>(
       throw error;
     }
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new ApiError(408, 'TIMEOUT', 'Request timed out');
+      throw new ApiError(408, 'TIMEOUT', 'Request timed out. Please try again.', true);
     }
-    throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the API');
+    throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the API', true);
   } finally {
     clearTimeout(timeout);
   }

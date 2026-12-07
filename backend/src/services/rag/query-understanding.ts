@@ -1,4 +1,5 @@
 import { env } from '../../config/env.js';
+import { logAiRequest } from '../../utils/ai-log.js';
 import { logger } from '../../utils/logger.js';
 import { getChatGenerator, type GeminiChatGenerator } from '../ai/generator.js';
 import {
@@ -123,7 +124,7 @@ function sanitizeIntent(intent: string | undefined, fallback: QueryIntent): Quer
 export async function understandQuery(
   message: string,
   history: HistoryTurn[],
-  options?: { generator?: GeminiChatGenerator },
+  options?: { generator?: GeminiChatGenerator; ownerId?: string },
 ): Promise<QueryUnderstandingResult> {
   const trimmedHistory = history.slice(-env.CHAT_HISTORY_TURNS);
   const fallbackModels = detectKnownModelsDeterministic(message);
@@ -137,11 +138,19 @@ export async function understandQuery(
   let intent = fallbackIntent;
   let asksPriceOrWarranty = fallbackPriceOrWarranty;
 
+  const generator = options?.generator ?? getChatGenerator();
+  const rewriteStarted = Date.now();
   try {
-    const generator = options?.generator ?? getChatGenerator();
     const aiResult = await generator.rewriteFollowUpQuery({
       message,
       history: trimmedHistory,
+    });
+    void logAiRequest({
+      userId: options?.ownerId ?? null,
+      kind: 'query_rewrite',
+      model: generator.model,
+      success: true,
+      latencyMs: Date.now() - rewriteStarted,
     });
 
     if (aiResult.rewritten_query?.trim()) {
@@ -159,6 +168,18 @@ export async function understandQuery(
     intent = sanitizeIntent(aiResult.intent, fallbackIntent);
     asksPriceOrWarranty = Boolean(aiResult.asks_price_or_warranty || fallbackPriceOrWarranty);
   } catch (error) {
+    const errorCode =
+      error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : 'QUERY_REWRITE_FAILED';
+    void logAiRequest({
+      userId: options?.ownerId ?? null,
+      kind: 'query_rewrite',
+      model: generator.model,
+      success: false,
+      errorCode,
+      latencyMs: Date.now() - rewriteStarted,
+    });
     logger.warn(
       { err: error instanceof Error ? error.message : String(error) },
       'Query rewrite failed; falling back to raw query and deterministic understanding',

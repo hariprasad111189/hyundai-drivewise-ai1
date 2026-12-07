@@ -7,6 +7,8 @@ import {
   upsertCustomerPreferences,
   type RecommendationRow,
 } from '../../repositories/recommendations.repository.js';
+import { env } from '../../config/env.js';
+import { logAiRequest } from '../../utils/ai-log.js';
 import { logger } from '../../utils/logger.js';
 import { getChatGenerator, type GeminiChatGenerator } from '../ai/generator.js';
 import { SOURCE_DELIMITER_END, SOURCE_DELIMITER_START } from '../ai/prompts.js';
@@ -365,6 +367,7 @@ export async function generateRecommendation(
     embeddingClient: options?.embeddingClient,
   });
 
+  const recStarted = Date.now();
   const scoring = scoreCandidates(evidence.indexedCandidates, input.preferences);
 
   const explanation = await generateExplanationWithGemini(
@@ -373,6 +376,16 @@ export async function generateRecommendation(
     input.preferences,
     options?.chatGenerator,
   );
+
+  void logAiRequest({
+    userId,
+    kind: 'recommendation',
+    model: options?.chatGenerator?.model ?? env.GEMINI_CHAT_MODEL,
+    success: explanation.generatedBy === 'gemini',
+    errorCode: explanation.generatedBy === 'gemini' ? null : 'AI_EXPLANATION_FALLBACK',
+    latencyMs: Date.now() - recStarted,
+    evidenceStatus: scoring.lowConfidence ? 'partial' : 'documented',
+  });
 
   const hasUnverifiedBudget =
     input.preferences.budgetMaxLakh != null &&

@@ -5,11 +5,13 @@ import {
   SOURCE_DELIMITER_START,
   buildGroundedUserTurn,
 } from '../src/services/ai/prompts.js';
-import type { GeminiChatGenerator } from '../src/services/ai/generator.js';
+import { AiGenerationError, GeminiChatGenerator } from '../src/services/ai/generator.js';
+import type { GenAiChatSdk } from '../src/services/ai/generator.js';
 import type { GeminiEmbeddingClient } from '../src/services/embeddings/embedding.client.js';
 import { buildGroundedContext } from '../src/services/rag/context-builder.js';
 import { understandQuery } from '../src/services/rag/query-understanding.js';
 import { runRagPipeline } from '../src/services/rag/rag.service.js';
+import { RetrievalError } from '../src/services/rag/retriever.js';
 import { validateGeneratedResponse } from '../src/services/rag/validator.js';
 import type { QueryUnderstandingResult, RetrievedChunk } from '../src/services/rag/types.js';
 
@@ -449,5 +451,77 @@ describe('RAG pipeline', () => {
 
     expect(understood.detectedModels).toEqual(['alcazar']);
     expect(understood.rewrittenQuery.toLowerCase()).toContain('alcazar');
+  });
+
+  it('throws RetrievalError preserving cause when hybrid_search_chunks RPC fails', async () => {
+    rpcMock.mockResolvedValue({
+      data: null,
+      error: { message: 'connection terminated unexpectedly', code: '08006' },
+    });
+
+    await expect(
+      runRagPipeline({
+        ownerId: 'owner-1',
+        message: 'What are the features of Hyundai Alcazar?',
+        history: [],
+        embeddingClient: makeMockEmbeddingClient(),
+        chatGenerator: {
+          model: 'gemini-3.8-flash',
+          rewriteFollowUpQuery: vi.fn().mockResolvedValue({
+            rewritten_query: 'Hyundai Alcazar features',
+            detected_models: ['alcazar'],
+            unknown_models: [],
+            intent: 'feature_list',
+            asks_price_or_warranty: false,
+          }),
+          generateGroundedAnswer: vi.fn(),
+        } as unknown as GeminiChatGenerator,
+      }),
+    ).rejects.toBeInstanceOf(RetrievalError);
+  });
+
+  it('rejects malformed or invalid structured JSON from Gemini generator with AI_INVALID_RESPONSE', async () => {
+    const badJsonSdk: GenAiChatSdk = {
+      models: {
+        generateContent: vi.fn().mockResolvedValue({ text: '{ not valid json' }),
+      },
+    };
+    const badJsonGenerator = new GeminiChatGenerator({
+      apiKey: 'AIzaTestKeyForUnitTests',
+      model: 'gemini-3.8-flash',
+      maxRetries: 0,
+      sdk: badJsonSdk,
+    });
+
+    await expect(
+      badJsonGenerator.generateGroundedAnswer({
+        history: [],
+        groundedUserTurn: 'Question',
+      }),
+    ).rejects.toMatchObject({
+      name: 'AiGenerationError',
+      code: 'AI_INVALID_RESPONSE',
+    });
+
+    const missingFieldsSdk: GenAiChatSdk = {
+      models: {
+        generateContent: vi.fn().mockResolvedValue({
+          text: JSON.stringify({ answer_markdown: 'ok', evidence_status: 'bogus_status' }),
+        }),
+      },
+    };
+    const missingFieldsGenerator = new GeminiChatGenerator({
+      apiKey: 'AIzaTestKeyForUnitTests',
+      model: 'gemini-3.8-flash',
+      maxRetries: 0,
+      sdk: missingFieldsSdk,
+    });
+
+    await expect(
+      missingFieldsGenerator.generateGroundedAnswer({
+        history: [],
+        groundedUserTurn: 'Question',
+      }),
+    ).rejects.toBeInstanceOf(AiGenerationError);
   });
 });

@@ -7,6 +7,7 @@ import {
 } from '../../repositories/insight-cache.repository.js';
 import { listOwnerDocumentsForModels } from '../../repositories/vehicles.repository.js';
 import { writeAuditLog } from '../audit.js';
+import { logAiRequest } from '../../utils/ai-log.js';
 import { getChatGenerator, type GeminiChatGenerator } from '../ai/generator.js';
 import { SOURCE_DELIMITER_END, SOURCE_DELIMITER_START } from '../ai/prompts.js';
 import type { GeminiEmbeddingClient } from '../embeddings/embedding.client.js';
@@ -236,6 +237,7 @@ export async function extractVehicleCategory(
 
   const builtContext = buildGroundedContext(retrieval.chunks, understanding);
   const generator = options?.chatGenerator ?? getChatGenerator();
+  const extractStarted = Date.now();
 
   const prompt = [
     `Extract ${def.label} specifications and features for Hyundai ${slug.toUpperCase()} ONLY from the numbered SOURCES below.`,
@@ -254,13 +256,32 @@ export async function extractVehicleCategory(
     SOURCE_DELIMITER_END,
   ].join('\n');
 
-  const raw = await generator.generateStructuredJson<GeminiExtractionPayload>({
-    systemInstruction:
-      'You are a strict automotive data extractor. Extract ONLY facts explicitly present in the provided SOURCES.',
-    contents: prompt,
-    responseSchema: EXTRACTION_SCHEMA,
-    temperature: 0,
-  });
+  let raw: GeminiExtractionPayload;
+  try {
+    raw = await generator.generateStructuredJson<GeminiExtractionPayload>({
+      systemInstruction:
+        'You are a strict automotive data extractor. Extract ONLY facts explicitly present in the provided SOURCES.',
+      contents: prompt,
+      responseSchema: EXTRACTION_SCHEMA,
+      temperature: 0,
+    });
+  } catch (err) {
+    const errorCode =
+      err && typeof err === 'object' && 'code' in err && typeof err.code === 'string'
+        ? err.code
+        : 'EXTRACTION_FAILED';
+    void logAiRequest({
+      userId: ownerId,
+      kind: 'extraction',
+      model: generator.model,
+      success: false,
+      errorCode,
+      latencyMs: Date.now() - extractStarted,
+      retrievedCount: retrieval.chunks.length,
+      topSimilarity: retrieval.confidence.bestScore,
+    });
+    throw err;
+  }
 
   const chunkMap = new Map<string, RetrievedChunk>();
   for (const chunk of builtContext.includedChunks) {
@@ -397,6 +418,17 @@ export async function extractVehicleCategory(
     payload: result,
     sourceHash,
     model: generator.model,
+  });
+
+  void logAiRequest({
+    userId: ownerId,
+    kind: 'extraction',
+    model: generator.model,
+    success: true,
+    latencyMs: Date.now() - extractStarted,
+    retrievedCount: retrieval.chunks.length,
+    topSimilarity: retrieval.confidence.bestScore,
+    evidenceStatus: result.status,
   });
 
   await writeAuditLog({

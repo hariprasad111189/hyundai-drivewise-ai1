@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CitationPreviewModal } from '@/features/chatbot/CitationPreviewModal';
+import { SaveToGarageButton } from '@/features/garage/SaveToGarageButton';
 import type { CitationItem } from '@/services/chat-api';
+import { recordVehicleView } from '@/services/garage-api';
 import {
   CATEGORY_TABS,
   fetchVehicleDetail,
@@ -10,6 +12,7 @@ import {
   fetchVehicleVariants,
   type ExtractedCategoryResponse,
   type VehicleCategoryKey,
+  type VehicleSlug,
 } from '@/services/vehicles-api';
 
 type TabKey = 'overview' | VehicleCategoryKey | 'variants';
@@ -62,8 +65,14 @@ export function VehicleDetailPage() {
   const variantsQuery = useQuery({
     queryKey: ['vehicle-variants', slug, refreshNonce],
     queryFn: () => fetchVehicleVariants(slug, refreshNonce > 0),
-    enabled: Boolean(isAvailable) && activeTab === 'variants',
+    enabled: Boolean(isAvailable),
   });
+
+  useEffect(() => {
+    if (['alcazar', 'creta', 'i20', 'aura'].includes(slug)) {
+      void recordVehicleView(slug as VehicleSlug).catch(() => {});
+    }
+  }, [slug]);
 
   const askAi = (question: string) => {
     navigate(`/chat?q=${encodeURIComponent(question)}`);
@@ -247,7 +256,14 @@ export function VehicleDetailPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          {['alcazar', 'creta', 'i20', 'aura'].includes(slug) ? (
+            <SaveToGarageButton
+              slug={slug as VehicleSlug}
+              variants={(variantsQuery.data?.variants ?? []).map((v) => v.name)}
+              compact
+            />
+          ) : null}
           <button
             type="button"
             onClick={handleRefresh}

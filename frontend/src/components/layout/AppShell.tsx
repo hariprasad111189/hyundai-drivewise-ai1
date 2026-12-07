@@ -18,8 +18,10 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Compare', to: '/compare' },
   { label: 'Smart Car Finder', to: '/finder' },
   { label: 'Brochure Library', to: '/documents' },
-  { label: 'Garage', comingSoon: true },
-  { label: 'History', comingSoon: true },
+  { label: 'My Garage', to: '/garage' },
+  { label: 'RAG Analytics', to: '/analytics' },
+  { label: 'Evidence Test Lab', to: '/test-lab' },
+  { label: 'Conversation History', to: '/history' },
   { label: 'Profile', to: '/profile' },
   { label: 'Admin', to: '/admin', adminOnly: true },
 ];

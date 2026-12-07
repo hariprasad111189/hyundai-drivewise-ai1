@@ -1,6 +1,18 @@
 import { getSupabaseAdmin } from '../config/supabase.js';
 import type { CitationItem } from '../services/rag/types.js';
 
+export class ChatPersistenceError extends Error {
+  readonly operation: string;
+  readonly cause?: unknown;
+
+  constructor(operation: string, message: string, cause?: unknown) {
+    super(message);
+    this.name = 'ChatPersistenceError';
+    this.operation = operation;
+    this.cause = cause;
+  }
+}
+
 export type ConversationRow = {
   id: string;
   user_id: string;
@@ -37,7 +49,11 @@ export async function createConversation(userId: string, title: string): Promise
     .single();
 
   if (error || !data) {
-    throw new Error(`Failed to create conversation: ${error?.message ?? 'unknown'}`);
+    throw new ChatPersistenceError(
+      'create_conversation',
+      `Failed to create conversation: ${error?.message ?? 'unknown'}`,
+      error,
+    );
   }
   return data as ConversationRow;
 }
@@ -54,7 +70,11 @@ export async function findConversationForOwner(
     .maybeSingle();
 
   if (error) {
-    throw new Error(`Failed to load conversation: ${error.message}`);
+    throw new ChatPersistenceError(
+      'find_conversation',
+      `Failed to load conversation: ${error.message}`,
+      error,
+    );
   }
   return (data as ConversationRow | null) ?? null;
 }
@@ -63,22 +83,50 @@ export async function listConversationsForOwner(
   userId: string,
   page: number,
   pageSize: number,
-): Promise<{ items: ConversationRow[]; total: number }> {
+  searchQuery?: string,
+): Promise<{ items: (ConversationRow & { message_count?: number })[]; total: number }> {
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
-  const { data, error, count } = await getSupabaseAdmin()
+  let query = getSupabaseAdmin()
     .from('conversations')
     .select('*', { count: 'exact' })
-    .eq('user_id', userId)
+    .eq('user_id', userId);
+
+  if (searchQuery && searchQuery.trim()) {
+    query = query.ilike('title', `%${searchQuery.trim()}%`);
+  }
+
+  const { data, error, count } = await query
     .order('updated_at', { ascending: false })
     .range(from, to);
 
   if (error) {
-    throw new Error(`Failed to list conversations: ${error.message}`);
+    throw new ChatPersistenceError(
+      'list_conversations',
+      `Failed to list conversations: ${error.message}`,
+      error,
+    );
   }
+
+  const rows = (data as ConversationRow[] | null) ?? [];
+  const convIds = rows.map((r) => r.id);
+  const msgCountByConv = new Map<string, number>();
+
+  if (convIds.length > 0) {
+    const { data: msgRows, error: msgErr } = await getSupabaseAdmin()
+      .from('messages')
+      .select('conversation_id')
+      .in('conversation_id', convIds);
+    if (!msgErr && msgRows) {
+      for (const m of msgRows as { conversation_id: string }[]) {
+        msgCountByConv.set(m.conversation_id, (msgCountByConv.get(m.conversation_id) ?? 0) + 1);
+      }
+    }
+  }
+
   return {
-    items: (data as ConversationRow[] | null) ?? [],
+    items: rows.map((r) => ({ ...r, message_count: msgCountByConv.get(r.id) ?? 0 })),
     total: count ?? 0,
   };
 }
@@ -97,7 +145,11 @@ export async function renameConversationForOwner(
     .maybeSingle();
 
   if (error) {
-    throw new Error(`Failed to rename conversation: ${error.message}`);
+    throw new ChatPersistenceError(
+      'rename_conversation',
+      `Failed to rename conversation: ${error.message}`,
+      error,
+    );
   }
   return (data as ConversationRow | null) ?? null;
 }
@@ -109,7 +161,11 @@ export async function touchConversation(conversationId: string): Promise<void> {
     .eq('id', conversationId);
 
   if (error) {
-    throw new Error(`Failed to update conversation timestamp: ${error.message}`);
+    throw new ChatPersistenceError(
+      'touch_conversation',
+      `Failed to update conversation timestamp: ${error.message}`,
+      error,
+    );
   }
 }
 
@@ -126,7 +182,11 @@ export async function deleteConversationForOwner(
     .maybeSingle();
 
   if (error) {
-    throw new Error(`Failed to delete conversation: ${error.message}`);
+    throw new ChatPersistenceError(
+      'delete_conversation',
+      `Failed to delete conversation: ${error.message}`,
+      error,
+    );
   }
   return Boolean(data);
 }
@@ -147,7 +207,11 @@ export async function listMessagesForConversation(
 
   const { data, error } = await query;
   if (error) {
-    throw new Error(`Failed to load conversation messages: ${error.message}`);
+    throw new ChatPersistenceError(
+      'list_messages',
+      `Failed to load conversation messages: ${error.message}`,
+      error,
+    );
   }
 
   const rows = (data as MessageRow[] | null) ?? [];
@@ -172,7 +236,11 @@ export async function insertMessage(input: {
     .single();
 
   if (error || !data) {
-    throw new Error(`Failed to save message: ${error?.message ?? 'unknown'}`);
+    throw new ChatPersistenceError(
+      'insert_message',
+      `Failed to save message: ${error?.message ?? 'unknown'}`,
+      error,
+    );
   }
   return data as MessageRow;
 }
@@ -198,7 +266,11 @@ export async function insertMessageSources(
     .select('*');
 
   if (error) {
-    throw new Error(`Failed to save message sources: ${error.message}`);
+    throw new ChatPersistenceError(
+      'insert_message_sources',
+      `Failed to save message sources: ${error.message}`,
+      error,
+    );
   }
   return (data as MessageSourceRow[] | null) ?? [];
 }
@@ -215,7 +287,11 @@ export async function listSourcesForMessages(
     .order('created_at', { ascending: true });
 
   if (error) {
-    throw new Error(`Failed to load message sources: ${error.message}`);
+    throw new ChatPersistenceError(
+      'list_message_sources',
+      `Failed to load message sources: ${error.message}`,
+      error,
+    );
   }
   return (data as MessageSourceRow[] | null) ?? [];
 }
@@ -231,7 +307,11 @@ export async function countDailyUserMessages(userId: string): Promise<number> {
     .eq('user_id', userId);
 
   if (convErr) {
-    throw new Error(`Failed to load conversations for quota check: ${convErr.message}`);
+    throw new ChatPersistenceError(
+      'count_daily_conversations',
+      `Failed to load conversations for quota check: ${convErr.message}`,
+      convErr,
+    );
   }
 
   const convIds = ((convRows as { id: string }[] | null) ?? []).map((c) => c.id);
@@ -250,7 +330,11 @@ export async function countDailyUserMessages(userId: string): Promise<number> {
     .gte('created_at', utcMidnight);
 
   if (error) {
-    throw new Error(`Failed to count daily messages: ${error.message}`);
+    throw new ChatPersistenceError(
+      'count_daily_messages',
+      `Failed to count daily messages: ${error.message}`,
+      error,
+    );
   }
 
   return count ?? 0;

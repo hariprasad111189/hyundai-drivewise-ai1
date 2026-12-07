@@ -69,7 +69,12 @@ export async function listConversationsHandler(
       );
     }
 
-    const result = await listConversations(user.id, parsed.data.page, parsed.data.pageSize);
+    const result = await listConversations(
+      user.id,
+      parsed.data.page,
+      parsed.data.pageSize,
+      parsed.data.q,
+    );
     sendSuccess(res, result);
   } catch (error) {
     next(error);

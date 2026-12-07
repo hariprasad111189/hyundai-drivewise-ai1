@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type, type Schema } from '@google/genai';
 import { env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
+import { redactSensitiveText } from '../../utils/redact.js';
 import type { GeneratedAnswerPayload, HistoryTurn, QueryIntent } from '../rag/types.js';
 import { DRIVEWISE_SYSTEM_PROMPT } from './prompts.js';
 
@@ -8,17 +9,20 @@ export type ChatErrorCode =
   | 'AI_CONFIG_ERROR'
   | 'AI_RATE_LIMITED'
   | 'AI_TIMEOUT'
+  | 'AI_INVALID_RESPONSE'
   | 'AI_GENERATION_FAILED';
 
 export class AiGenerationError extends Error {
   readonly code: ChatErrorCode;
   readonly permanent: boolean;
+  readonly cause?: unknown;
 
-  constructor(code: ChatErrorCode, message: string, permanent: boolean) {
+  constructor(code: ChatErrorCode, message: string, permanent: boolean, cause?: unknown) {
     super(message);
     this.name = 'AiGenerationError';
     this.code = code;
     this.permanent = permanent;
+    this.cause = cause;
   }
 }
 
@@ -143,29 +147,30 @@ function classifyChatError(error: unknown): AiGenerationError {
 
   const status = extractStatusCode(error);
   const raw = error instanceof Error ? error.message : String(error);
-  const safeMessage = raw.replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]');
+  const safeMessage = redactSensitiveText(raw);
 
   if (status === 429 || /RESOURCE_EXHAUSTED|rate limit/i.test(safeMessage)) {
-    return new AiGenerationError('AI_RATE_LIMITED', 'AI service rate limit exceeded', false);
+    return new AiGenerationError('AI_RATE_LIMITED', 'AI service rate limit exceeded', false, error);
   }
   if (/timed out|AbortError|timeout/i.test(safeMessage)) {
-    return new AiGenerationError('AI_TIMEOUT', 'AI generation timed out', false);
+    return new AiGenerationError('AI_TIMEOUT', 'AI generation timed out', false, error);
   }
   if (
     status === 401 ||
     status === 403 ||
     /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|UNAUTHENTICATED/i.test(safeMessage)
   ) {
-    return new AiGenerationError('AI_CONFIG_ERROR', 'Gemini API authentication failed', true);
+    return new AiGenerationError('AI_CONFIG_ERROR', 'Gemini API authentication failed', true, error);
   }
   if (status === 400 || status === 404 || /INVALID_ARGUMENT|NOT_FOUND/i.test(safeMessage)) {
     return new AiGenerationError(
       'AI_GENERATION_FAILED',
       `Gemini generation request rejected: ${safeMessage}`,
       true,
+      error,
     );
   }
-  return new AiGenerationError('AI_GENERATION_FAILED', safeMessage, false);
+  return new AiGenerationError('AI_GENERATION_FAILED', safeMessage, false, error);
 }
 
 export type ChatGeneratorOptions = {
@@ -250,9 +255,22 @@ export class GeminiChatGenerator {
 
         const rawText = response.text?.trim();
         if (!rawText) {
-          throw new AiGenerationError('AI_GENERATION_FAILED', 'Empty response from Gemini', false);
+          throw new AiGenerationError(
+            'AI_INVALID_RESPONSE',
+            'Empty response from Gemini',
+            false,
+          );
         }
-        return JSON.parse(rawText) as T;
+        try {
+          return JSON.parse(rawText) as T;
+        } catch (parseErr) {
+          throw new AiGenerationError(
+            'AI_INVALID_RESPONSE',
+            'Gemini returned invalid JSON output',
+            false,
+            parseErr,
+          );
+        }
       } catch (error) {
         const classified = classifyChatError(error);
         lastError = classified;
@@ -294,13 +312,28 @@ export class GeminiChatGenerator {
       `\nLatest user question: ${input.message}`,
     ].join('\n');
 
-    return this.generateStructuredJson<RewriteQueryOutput>({
+    const parsed = await this.generateStructuredJson<RewriteQueryOutput>({
       systemInstruction:
         'You analyze automotive user queries and rewrite follow-ups into standalone search queries.',
       contents: prompt,
       responseSchema: REWRITE_RESPONSE_SCHEMA,
       temperature: 0,
     });
+
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      typeof parsed.rewritten_query !== 'string' ||
+      !Array.isArray(parsed.detected_models)
+    ) {
+      throw new AiGenerationError(
+        'AI_INVALID_RESPONSE',
+        'Gemini rewrite response did not match the expected schema',
+        false,
+      );
+    }
+
+    return parsed;
   }
 
   async generateGroundedAnswer(input: {
@@ -318,12 +351,33 @@ export class GeminiChatGenerator {
       },
     ];
 
-    return this.generateStructuredJson<GeneratedAnswerPayload>({
+    const parsed = await this.generateStructuredJson<GeneratedAnswerPayload>({
       systemInstruction: DRIVEWISE_SYSTEM_PROMPT,
       contents,
       responseSchema: ANSWER_RESPONSE_SCHEMA,
       temperature: 0.2,
     });
+
+    const validEvidenceStatus =
+      parsed?.evidence_status === 'documented' ||
+      parsed?.evidence_status === 'partial' ||
+      parsed?.evidence_status === 'not_found';
+
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      typeof parsed.answer_markdown !== 'string' ||
+      !Array.isArray(parsed.claims) ||
+      !validEvidenceStatus
+    ) {
+      throw new AiGenerationError(
+        'AI_INVALID_RESPONSE',
+        'Gemini structured answer did not match the expected schema',
+        false,
+      );
+    }
+
+    return parsed;
   }
 }
 

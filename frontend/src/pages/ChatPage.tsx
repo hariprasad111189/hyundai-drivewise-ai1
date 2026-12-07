@@ -43,7 +43,11 @@ export function ChatPage() {
   }, [searchParams]);
   const [sending, setSending] = useState(false);
   const [stageText, setStageText] = useState('Understanding question...');
-  const [sendError, setSendError] = useState<{ message: string; prompt: string } | null>(null);
+  const [sendError, setSendError] = useState<{
+    message: string;
+    prompt: string;
+    retryable: boolean;
+  } | null>(null);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const [previewCitation, setPreviewCitation] = useState<CitationItem | null>(null);
   const [showSidebarMobile, setShowSidebarMobile] = useState(false);
@@ -126,7 +130,8 @@ export function ChatPage() {
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : 'Unable to send message. Please try again.';
-      setSendError({ message, prompt: trimmed });
+      const retryable = err instanceof ApiError ? err.retryable : true;
+      setSendError({ message, prompt: trimmed, retryable });
     } finally {
       setSending(false);
       setOptimisticUserMsg(null);
@@ -489,13 +494,15 @@ export function ChatPage() {
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"
             >
               <span>{sendError.message}</span>
-              <button
-                type="button"
-                onClick={() => void submitPrompt(sendError.prompt)}
-                className="rounded-md border border-rose-300 bg-white px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-100"
-              >
-                Retry
-              </button>
+              {sendError.retryable ? (
+                <button
+                  type="button"
+                  onClick={() => void submitPrompt(sendError.prompt)}
+                  className="rounded-md border border-rose-300 bg-white px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-100"
+                >
+                  Retry
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>

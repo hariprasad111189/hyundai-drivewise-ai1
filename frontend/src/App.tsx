@@ -2,15 +2,20 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminRoute } from '@/features/authentication/AdminRoute';
 import { ProtectedRoute } from '@/features/authentication/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
+import { AdminPage } from '@/pages/AdminPage';
+import { AnalyticsPage } from '@/pages/AnalyticsPage';
 import { ChatPage } from '@/pages/ChatPage';
 import { ComparePage } from '@/pages/ComparePage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
 import { FinderPage } from '@/pages/FinderPage';
+import { GaragePage } from '@/pages/GaragePage';
+import { HistoryPage } from '@/pages/HistoryPage';
 import { LandingPage } from '@/pages/LandingPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SearchTestPage } from '@/pages/SearchTestPage';
 import { StatusPage } from '@/pages/StatusPage';
+import { TestLabPage } from '@/pages/TestLabPage';
 import { VehicleDetailPage } from '@/pages/VehicleDetailPage';
 import { VehiclesPage } from '@/pages/VehiclesPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
@@ -39,18 +44,15 @@ export default function App() {
           <Route path="/vehicles/:slug" element={<VehicleDetailPage />} />
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/finder" element={<FinderPage />} />
+          <Route path="/garage" element={<GaragePage />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
+          <Route path="/test-lab" element={<TestLabPage />} />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/documents/search-test" element={<SearchTestPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route element={<AdminRoute />}>
-            <Route
-              path="/admin"
-              element={
-                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">
-                  Admin area placeholder — coming soon.
-                </div>
-              }
-            />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
         </Route>
       </Route>

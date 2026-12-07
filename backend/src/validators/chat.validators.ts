@@ -20,6 +20,7 @@ export const renameConversationSchema = z.object({
 export const conversationPaginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  q: z.string().trim().max(120).optional(),
 });
 
 export const uuidParamSchema = z.string().uuid('Invalid conversation ID');

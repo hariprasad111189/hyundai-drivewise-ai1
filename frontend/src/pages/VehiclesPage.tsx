@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { SaveToGarageButton } from '@/features/garage/SaveToGarageButton';
 import { fetchVehicles } from '@/services/vehicles-api';
 
 export function VehiclesPage() {
@@ -94,7 +95,7 @@ export function VehiclesPage() {
                   </dl>
                 </div>
 
-                <div className="mt-5">
+                <div className="mt-5 space-y-2">
                   {isAvailable ? (
                     <Link
                       to={`/vehicles/${vehicle.slug}`}
@@ -115,6 +116,9 @@ export function VehiclesPage() {
                       </Link>
                     </div>
                   )}
+                  <div className="pt-1">
+                    <SaveToGarageButton slug={vehicle.slug} compact />
+                  </div>
                 </div>
               </article>
             );

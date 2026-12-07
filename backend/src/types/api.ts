@@ -6,6 +6,7 @@ export interface ApiSuccessResponse<T> {
 export interface ApiErrorBody {
   code: string;
   message: string;
+  retryable?: boolean;
 }
 
 export interface ApiErrorResponse {

@@ -44,6 +44,7 @@ export type ConversationItem = {
   id: string;
   user_id: string;
   title: string;
+  message_count?: number;
   created_at: string;
   updated_at: string;
 };
@@ -97,22 +98,30 @@ export type ConversationDetailResponse = {
   messages: ChatMessageItem[];
 };
 
+const CHAT_TIMEOUT_MS = 60_000;
+
 export async function sendChatMessage(body: {
   conversationId?: string;
   message: string;
 }): Promise<ChatReplyResponse> {
-  return apiFetch<ChatReplyResponse>('/api/chat', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
+  return apiFetch<ChatReplyResponse>(
+    '/api/chat',
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+    CHAT_TIMEOUT_MS,
+  );
 }
 
 export async function listConversations(
   page = 1,
   pageSize = 30,
+  q?: string,
 ): Promise<ConversationListResponse> {
+  const search = q && q.trim() ? `&q=${encodeURIComponent(q.trim())}` : '';
   return apiFetch<ConversationListResponse>(
-    `/api/conversations?page=${page}&pageSize=${pageSize}`,
+    `/api/conversations?page=${page}&pageSize=${pageSize}${search}`,
   );
 }
 

@@ -8,6 +8,20 @@ import type {
   RetrievedChunk,
 } from './types.js';
 
+export type RetrievalErrorCode = 'RETRIEVAL_FAILED' | 'DOCUMENT_LOOKUP_FAILED';
+
+export class RetrievalError extends Error {
+  readonly code: RetrievalErrorCode;
+  readonly cause?: unknown;
+
+  constructor(code: RetrievalErrorCode, message: string, cause?: unknown) {
+    super(message);
+    this.name = 'RetrievalError';
+    this.code = code;
+    this.cause = cause;
+  }
+}
+
 type HybridRow = {
   id: string;
   document_id: string;
@@ -51,7 +65,11 @@ async function queryHybridForModel(input: {
   });
 
   if (error) {
-    throw new Error(`Hybrid retrieval failed: ${error.message}`);
+    throw new RetrievalError(
+      'RETRIEVAL_FAILED',
+      `Hybrid retrieval failed: ${error.message}`,
+      error,
+    );
   }
 
   return ((data as HybridRow[] | null) ?? []).filter((row) => row.owner_id === input.ownerId);
@@ -174,7 +192,11 @@ export async function retrieveRelevantChunks(
       .in('id', docIds);
 
     if (docError) {
-      throw new Error(`Failed to resolve retrieved document names: ${docError.message}`);
+      throw new RetrievalError(
+        'DOCUMENT_LOOKUP_FAILED',
+        `Failed to resolve retrieved document names: ${docError.message}`,
+        docError,
+      );
     }
     for (const doc of (docs as { id: string; display_name: string }[] | null) ?? []) {
       docNameMap.set(doc.id, doc.display_name);

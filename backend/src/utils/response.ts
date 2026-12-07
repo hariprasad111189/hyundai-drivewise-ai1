@@ -11,10 +11,15 @@ export function sendError(
   statusCode: number,
   code: string,
   message: string,
+  retryable?: boolean,
 ): Response {
   const body: ApiErrorResponse = {
     success: false,
-    error: { code, message },
+    error: {
+      code,
+      message,
+      ...(typeof retryable === 'boolean' ? { retryable } : {}),
+    },
   };
   return res.status(statusCode).json(body);
 }

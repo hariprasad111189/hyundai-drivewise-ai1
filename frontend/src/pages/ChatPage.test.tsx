@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/services/api';
 import { ChatPage } from './ChatPage';
 
 const listConversationsMock = vi.fn();
@@ -138,5 +139,41 @@ describe('ChatPage', () => {
     });
     expect(screen.getAllByText('Alcazar Brochure').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('gemini-3.8-flash')).toBeInTheDocument();
+  });
+
+  it('hides Retry button for non-retryable config errors and shows Retry for retryable errors', async () => {
+    const user = userEvent.setup();
+    listConversationsMock.mockResolvedValue({ items: [], page: 1, pageSize: 50, total: 0 });
+    sendChatMessageMock.mockRejectedValueOnce(
+      new ApiError(
+        503,
+        'AI_CONFIG_ERROR',
+        'AI embedding service authentication failed. Verify the server Gemini API key configuration.',
+        false,
+      ),
+    );
+
+    renderChat();
+
+    const starter = screen.getByRole('button', { name: 'What are the features of Hyundai Alcazar?' });
+    await user.click(starter);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/authentication failed/i);
+    });
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+
+    sendChatMessageMock.mockRejectedValueOnce(
+      new ApiError(503, 'RETRIEVAL_FAILED', 'Unable to search your brochure library right now. Please try again.', true),
+    );
+
+    const input = screen.getByPlaceholderText(/Ask about Hyundai models/i);
+    await user.type(input, 'Compare Creta and Alcazar');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/Unable to search your brochure library/i);
+    });
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 });

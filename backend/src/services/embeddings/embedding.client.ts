@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
+import { redactSensitiveText } from '../../utils/redact.js';
 import { EmbeddingApiError, EmbeddingValidationError } from './errors.js';
 
 export const MAX_EMBEDDING_INPUT_CHARS = 7_500;
@@ -207,7 +208,7 @@ function classifyEmbeddingError(error: unknown): EmbeddingApiError {
 
   const status = extractStatusCode(error);
   const rawMessage = error instanceof Error ? error.message : String(error);
-  const safeMessage = rawMessage.replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]');
+  const safeMessage = redactSensitiveText(rawMessage);
   const retryAfterMs = parseRetryAfterMs(error);
 
   if (status === 429 || /RESOURCE_EXHAUSTED|rate limit|too many requests/i.test(safeMessage)) {
