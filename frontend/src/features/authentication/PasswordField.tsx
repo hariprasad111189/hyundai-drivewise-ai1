@@ -28,7 +28,7 @@ export function PasswordField({
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-200">
+      <label htmlFor={id} className="block text-xs font-medium text-foreground">
         {label}
       </label>
       <div className="relative">
@@ -39,24 +39,24 @@ export function PasswordField({
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
           autoComplete={autoComplete}
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 pr-10 text-sm text-white outline-none ring-sky-500/40 placeholder:text-slate-500 focus:border-sky-500 focus:ring-2"
+          className="min-h-10 w-full rounded-lg border border-input bg-background px-3 py-2 pr-10 text-sm text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
           aria-invalid={Boolean(error)}
         />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-200"
+          className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
           aria-label={visible ? 'Hide password' : 'Show password'}
         >
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </button>
       </div>
       {showStrength && value ? (
-        <p className="text-xs text-slate-400">
-          Strength: <span className="text-slate-200">{strength.label}</span>
+        <p className="text-xs text-muted-foreground">
+          Strength: <span className="font-medium text-foreground">{strength.label}</span>
         </p>
       ) : null}
-      {error ? <p className="text-xs text-rose-400">{error}</p> : null}
+      {error ? <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p> : null}
     </div>
   );
 }

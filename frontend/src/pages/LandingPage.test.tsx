@@ -1,5 +1,5 @@
 import axe from 'axe-core';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -35,20 +35,45 @@ describe('LandingPage', () => {
       ),
     ).toBeInTheDocument();
 
+    expect(screen.getAllByRole('link', { name: /Get Started/i })[0]).toHaveAttribute(
+      'href',
+      '/register',
+    );
+    expect(screen.getByRole('link', { name: /Log in/i })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: /Start Consulting/i })).toHaveAttribute('href', '/chat');
     expect(screen.getByRole('link', { name: /Explore Vehicles/i })).toHaveAttribute(
       'href',
       '/vehicles',
     );
-    expect(screen.getAllByRole('link', { name: /Sign in/i })[0]).toHaveAttribute(
-      'href',
-      '/login',
-    );
-    expect(screen.getByRole('link', { name: /Get started/i })).toHaveAttribute('href', '/register');
-    expect(container.textContent).not.toMatch(/trusted by/i);
+    expect(screen.getAllByText(/Example/i).length).toBeGreaterThanOrEqual(2);
+    expect(container.textContent).not.toMatch(/trusted by|10,000\+|\b99\.9%/i);
   });
 
-  it('toggles mobile menu open and closes when clicking a nav link', async () => {
+  it('supports keyboard navigation and pause on hover/focus for hero carousel', () => {
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <LandingPage />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const carousel = screen.getByRole('region', { name: /DriveWise Cockpit showcase/i });
+    const slide1 = screen.getByRole('button', { name: 'Go to slide 1' });
+    const slide2 = screen.getByRole('button', { name: 'Go to slide 2' });
+    expect(slide1).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.keyDown(carousel, { key: 'ArrowRight' });
+    expect(slide2).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.keyDown(carousel, { key: 'ArrowLeft' });
+    expect(slide1).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.mouseEnter(carousel);
+    expect(carousel).toHaveAttribute('data-carousel-paused', 'true');
+  });
+
+  it('toggles mobile menu open and closes when clicking close button', async () => {
     const user = userEvent.setup();
     render(
       <ThemeProvider>
@@ -67,14 +92,18 @@ describe('LandingPage', () => {
     expect(screen.queryByRole('navigation', { name: /Mobile navigation/i })).not.toBeInTheDocument();
   });
 
-  it('passes axe accessibility audit', async () => {
-    const { container } = render(
-      <ThemeProvider>
-        <MemoryRouter>
-          <LandingPage />
-        </MemoryRouter>
-      </ThemeProvider>,
-    );
-    await checkAccessibility(container);
+  it('passes axe accessibility audit in both light and dark themes', async () => {
+    for (const mode of ['light', 'dark'] as const) {
+      window.localStorage.setItem('drivewise-theme', mode);
+      const { container, unmount } = render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <LandingPage />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+      await checkAccessibility(container);
+      unmount();
+    }
   });
 });
